@@ -1,0 +1,2392 @@
+[
+  {
+    "id": "a_strategy_for_debugging",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.3 — A strategy for debugging – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/a-strategy-for-debugging/",
+    "char_count": 8738,
+    "file_path": "learncpp_pf_oop_data\\PF\\a_strategy_for_debugging.md"
+  },
+  {
+    "id": "access_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.6 — Access functions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/access-functions/",
+    "char_count": 6699,
+    "file_path": "learncpp_pf_oop_data\\OOP\\access_functions.md"
+  },
+  {
+    "id": "adding_new_functionality_to_a_derived_class",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.6 — Adding new functionality to a derived class – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/adding-new-functionality-to-a-derived-class/",
+    "char_count": 3933,
+    "file_path": "learncpp_pf_oop_data\\OOP\\adding_new_functionality_to_a_derived_class.md"
+  },
+  {
+    "id": "alias_templates",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.15 — Alias templates – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/alias-templates/",
+    "char_count": 3841,
+    "file_path": "learncpp_pf_oop_data\\PF\\alias_templates.md"
+  },
+  {
+    "id": "array_indexing_and_length_using_enumerators",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.9 — Array indexing and length using enumerators – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/array-indexing-and-length-using-enumerators/",
+    "char_count": 11082,
+    "file_path": "learncpp_pf_oop_data\\PF\\array_indexing_and_length_using_enumerators.md"
+  },
+  {
+    "id": "arrays_and_loops",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.6 — Arrays and loops – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/arrays-and-loops/",
+    "char_count": 20269,
+    "file_path": "learncpp_pf_oop_data\\PF\\arrays_and_loops.md"
+  },
+  {
+    "id": "arrays_loops_and_sign_challenge_solutions",
+    "module": "PF",
+    "kind": "project_or_exercise",
+    "title": "16.7 — Arrays, loops, and sign challenge solutions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/arrays-loops-and-sign-challenge-solutions/",
+    "char_count": 19201,
+    "file_path": "learncpp_pf_oop_data\\PF\\arrays_loops_and_sign_challenge_solutions.md"
+  },
+  {
+    "id": "arrays_of_references_via_stdreference_wrapper",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.5 — Arrays of references via std::reference_wrapper – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/arrays-of-references-via-stdreference_wrapper/",
+    "char_count": 4335,
+    "file_path": "learncpp_pf_oop_data\\PF\\arrays_of_references_via_stdreference_wrapper.md"
+  },
+  {
+    "id": "arrays_part_ii",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.2 — Arrays (Part II) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/arrays-part-ii/",
+    "char_count": 15209,
+    "file_path": "learncpp_pf_oop_data\\PF\\arrays_part_ii.md"
+  },
+  {
+    "id": "assert_and_static_assert",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "9.6 — Assert and static_assert – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/assert-and-static_assert/",
+    "char_count": 15475,
+    "file_path": "learncpp_pf_oop_data\\PF\\assert_and_static_assert.md"
+  },
+  {
+    "id": "basic_debugging_tactics",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.4 — Basic debugging tactics – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/basic-debugging-tactics/",
+    "char_count": 15582,
+    "file_path": "learncpp_pf_oop_data\\PF\\basic_debugging_tactics.md"
+  },
+  {
+    "id": "basic_exception_handling",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.2 — Basic exception handling – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/basic-exception-handling/",
+    "char_count": 11498,
+    "file_path": "learncpp_pf_oop_data\\OOP\\basic_exception_handling.md"
+  },
+  {
+    "id": "basic_file_io",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.6 — Basic file I/O – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/basic-file-io/",
+    "char_count": 9815,
+    "file_path": "learncpp_pf_oop_data\\PF\\basic_file_io.md"
+  },
+  {
+    "id": "basic_inheritance_in_c",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.2 — Basic inheritance in C++ – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/basic-inheritance-in-c/",
+    "char_count": 9852,
+    "file_path": "learncpp_pf_oop_data\\OOP\\basic_inheritance_in_c.md"
+  },
+  {
+    "id": "boolean_values",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.9 — Boolean values – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/boolean-values/",
+    "char_count": 8480,
+    "file_path": "learncpp_pf_oop_data\\PF\\boolean_values.md"
+  },
+  {
+    "id": "break_and_continue",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.11 — Break and continue – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/break-and-continue/",
+    "char_count": 10868,
+    "file_path": "learncpp_pf_oop_data\\PF\\break_and_continue.md"
+  },
+  {
+    "id": "c_style_array_decay",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.8 — C",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/c-style-array-decay/",
+    "char_count": 21693,
+    "file_path": "learncpp_pf_oop_data\\PF\\c_style_array_decay.md"
+  },
+  {
+    "id": "c_style_string_symbolic_constants",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.11 — C",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/c-style-string-symbolic-constants/",
+    "char_count": 5624,
+    "file_path": "learncpp_pf_oop_data\\PF\\c_style_string_symbolic_constants.md"
+  },
+  {
+    "id": "c_style_strings",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.10 — C",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/c-style-strings/",
+    "char_count": 11683,
+    "file_path": "learncpp_pf_oop_data\\PF\\c_style_strings.md"
+  },
+  {
+    "id": "calling_inherited_functions_and_overriding_behavior",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.7 — Calling inherited functions and overriding behavior – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/calling-inherited-functions-and-overriding-behavior/",
+    "char_count": 11365,
+    "file_path": "learncpp_pf_oop_data\\OOP\\calling_inherited_functions_and_overriding_behavior.md"
+  },
+  {
+    "id": "chapter_1_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "1.x — Chapter 1 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-1-summary-and-quiz/",
+    "char_count": 8417,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_1_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_11_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "11.x — Chapter 11 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-11-summary-and-quiz/",
+    "char_count": 9443,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_11_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_12_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "12.x — Chapter 12 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-12-summary-and-quiz/",
+    "char_count": 10616,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_12_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_13_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "13.x — Chapter 13 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-13-summary-and-quiz/",
+    "char_count": 8976,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_13_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_14_summary_and_quiz",
+    "module": "OOP",
+    "kind": "summary_quiz",
+    "title": "14.x — Chapter 14 summary and quiz – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-14-summary-and-quiz/",
+    "char_count": 14664,
+    "file_path": "learncpp_pf_oop_data\\OOP\\chapter_14_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_15_summary_and_quiz",
+    "module": "OOP",
+    "kind": "summary_quiz",
+    "title": "15.x — Chapter 15 summary and quiz – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-15-summary-and-quiz/",
+    "char_count": 13144,
+    "file_path": "learncpp_pf_oop_data\\OOP\\chapter_15_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_16_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "16.x — Chapter 16 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-16-summary-and-quiz/",
+    "char_count": 35316,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_16_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_17_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "17.x — Chapter 17 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-17-summary-and-quiz/",
+    "char_count": 45605,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_17_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_2_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "2.x — Chapter 2 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-2-summary-and-quiz/",
+    "char_count": 8381,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_2_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_24_summary_and_quiz",
+    "module": "OOP",
+    "kind": "summary_quiz",
+    "title": "24.x — Chapter 24 summary and quiz – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-24-summary-and-quiz/",
+    "char_count": 35302,
+    "file_path": "learncpp_pf_oop_data\\OOP\\chapter_24_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_25_summary_and_quiz",
+    "module": "OOP",
+    "kind": "summary_quiz",
+    "title": "25.x — Chapter 25 summary and quiz – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-25-summary-and-quiz/",
+    "char_count": 15077,
+    "file_path": "learncpp_pf_oop_data\\OOP\\chapter_25_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_26_summary_and_quiz",
+    "module": "OOP",
+    "kind": "summary_quiz",
+    "title": "26.x — Chapter 26 summary and quiz – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-26-summary-and-quiz/",
+    "char_count": 6054,
+    "file_path": "learncpp_pf_oop_data\\OOP\\chapter_26_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_27_summary_and_quiz",
+    "module": "OOP",
+    "kind": "summary_quiz",
+    "title": "27.x — Chapter 27 summary and quiz – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-27-summary-and-quiz/",
+    "char_count": 4906,
+    "file_path": "learncpp_pf_oop_data\\OOP\\chapter_27_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_3_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "3.x — Chapter 3 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-3-summary-and-quiz/",
+    "char_count": 8523,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_3_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_4_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "4.x — Chapter 4 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-4-summary-and-quiz/",
+    "char_count": 11300,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_4_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_5_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "5.x — Chapter 5 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-5-summary-and-quiz/",
+    "char_count": 7549,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_5_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_8_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "8.x — Chapter 8 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-8-summary-and-quiz/",
+    "char_count": 17888,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_8_summary_and_quiz.md"
+  },
+  {
+    "id": "chapter_9_summary_and_quiz",
+    "module": "PF",
+    "kind": "summary_quiz",
+    "title": "9.x — Chapter 9 summary and quiz – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chapter-9-summary-and-quiz/",
+    "char_count": 5462,
+    "file_path": "learncpp_pf_oop_data\\PF\\chapter_9_summary_and_quiz.md"
+  },
+  {
+    "id": "chars",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.11 — Chars – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/chars/",
+    "char_count": 42304,
+    "file_path": "learncpp_pf_oop_data\\PF\\chars.md"
+  },
+  {
+    "id": "class_initialization_and_copy_elision",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.15 — Class initialization and copy elision – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/class-initialization-and-copy-elision/",
+    "char_count": 9669,
+    "file_path": "learncpp_pf_oop_data\\OOP\\class_initialization_and_copy_elision.md"
+  },
+  {
+    "id": "class_template_argument_deduction_ctad_and_deduction_guides",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.14 — Class template argument deduction (CTAD) and deduction guides – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/class-template-argument-deduction-ctad-and-deduction-guides/",
+    "char_count": 9070,
+    "file_path": "learncpp_pf_oop_data\\PF\\class_template_argument_deduction_ctad_and_deduction_guides.md"
+  },
+  {
+    "id": "class_template_specialization",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "26.4 — Class template specialization – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/class-template-specialization/",
+    "char_count": 12415,
+    "file_path": "learncpp_pf_oop_data\\OOP\\class_template_specialization.md"
+  },
+  {
+    "id": "class_templates_with_member_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.5 — Class templates with member functions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/class-templates-with-member-functions/",
+    "char_count": 10745,
+    "file_path": "learncpp_pf_oop_data\\OOP\\class_templates_with_member_functions.md"
+  },
+  {
+    "id": "class_templates",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.13 — Class templates – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/class-templates/",
+    "char_count": 17137,
+    "file_path": "learncpp_pf_oop_data\\PF\\class_templates.md"
+  },
+  {
+    "id": "classes_and_header_files",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.2 — Classes and header files – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/classes-and-header-files/",
+    "char_count": 17519,
+    "file_path": "learncpp_pf_oop_data\\OOP\\classes_and_header_files.md"
+  },
+  {
+    "id": "code_coverage",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "9.2 — Code coverage – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/code-coverage/",
+    "char_count": 7005,
+    "file_path": "learncpp_pf_oop_data\\PF\\code_coverage.md"
+  },
+  {
+    "id": "comments",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.2 — Comments – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/comments/",
+    "char_count": 13448,
+    "file_path": "learncpp_pf_oop_data\\PF\\comments.md"
+  },
+  {
+    "id": "common_if_statement_problems",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.3 — Common if statement problems – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/common-if-statement-problems/",
+    "char_count": 7232,
+    "file_path": "learncpp_pf_oop_data\\PF\\common_if_statement_problems.md"
+  },
+  {
+    "id": "common_semantic_errors_in_c",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "9.3 — Common semantic errors in C++ – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/common-semantic-errors-in-c/",
+    "char_count": 11839,
+    "file_path": "learncpp_pf_oop_data\\PF\\common_semantic_errors_in_c.md"
+  },
+  {
+    "id": "const_class_objects_and_const_member_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.4 — Const class objects and const member functions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/const-class-objects-and-const-member-functions/",
+    "char_count": 9170,
+    "file_path": "learncpp_pf_oop_data\\OOP\\const_class_objects_and_const_member_functions.md"
+  },
+  {
+    "id": "constant_expressions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.5 — Constant expressions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constant-expressions/",
+    "char_count": 21376,
+    "file_path": "learncpp_pf_oop_data\\PF\\constant_expressions.md"
+  },
+  {
+    "id": "constant_variables_named_constants",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.1 — Constant variables (named constants) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constant-variables-named-constants/",
+    "char_count": 12898,
+    "file_path": "learncpp_pf_oop_data\\PF\\constant_variables_named_constants.md"
+  },
+  {
+    "id": "constexpr_aggregates_and_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.17 — Constexpr aggregates and classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constexpr-aggregates-and-classes/",
+    "char_count": 15006,
+    "file_path": "learncpp_pf_oop_data\\OOP\\constexpr_aggregates_and_classes.md"
+  },
+  {
+    "id": "constexpr_if_statements",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.4 — Constexpr if statements – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constexpr-if-statements/",
+    "char_count": 3007,
+    "file_path": "learncpp_pf_oop_data\\PF\\constexpr_if_statements.md"
+  },
+  {
+    "id": "constexpr_variables",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.6 — Constexpr variables – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constexpr-variables/",
+    "char_count": 13464,
+    "file_path": "learncpp_pf_oop_data\\PF\\constexpr_variables.md"
+  },
+  {
+    "id": "constructor_member_initializer_lists",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.10 — Constructor member initializer lists – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constructor-member-initializer-lists/",
+    "char_count": 17011,
+    "file_path": "learncpp_pf_oop_data\\OOP\\constructor_member_initializer_lists.md"
+  },
+  {
+    "id": "constructors_and_initialization_of_derived_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.4 — Constructors and initialization of derived classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/constructors-and-initialization-of-derived-classes/",
+    "char_count": 16325,
+    "file_path": "learncpp_pf_oop_data\\OOP\\constructors_and_initialization_of_derived_classes.md"
+  },
+  {
+    "id": "control_flow_introduction",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.1 — Control flow introduction – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/control-flow-introduction/",
+    "char_count": 5261,
+    "file_path": "learncpp_pf_oop_data\\PF\\control_flow_introduction.md"
+  },
+  {
+    "id": "converting_an_enumeration_to_and_from_a_string",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.4 — Converting an enumeration to and from a string – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/converting-an-enumeration-to-and-from-a-string/",
+    "char_count": 8942,
+    "file_path": "learncpp_pf_oop_data\\PF\\converting_an_enumeration_to_and_from_a_string.md"
+  },
+  {
+    "id": "converting_constructors_and_the_explicit_keyword",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.16 — Converting constructors and the explicit keyword – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/converting-constructors-and-the-explicit-keyword/",
+    "char_count": 13717,
+    "file_path": "learncpp_pf_oop_data\\OOP\\converting_constructors_and_the_explicit_keyword.md"
+  },
+  {
+    "id": "default_arguments",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.5 — Default arguments – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/default-arguments/",
+    "char_count": 9922,
+    "file_path": "learncpp_pf_oop_data\\PF\\default_arguments.md"
+  },
+  {
+    "id": "default_constructors_and_default_arguments",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.11 — Default constructors and default arguments – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/default-constructors-and-default-arguments/",
+    "char_count": 11497,
+    "file_path": "learncpp_pf_oop_data\\OOP\\default_constructors_and_default_arguments.md"
+  },
+  {
+    "id": "default_member_initialization",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.9 — Default member initialization – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/default-member-initialization/",
+    "char_count": 8575,
+    "file_path": "learncpp_pf_oop_data\\PF\\default_member_initialization.md"
+  },
+  {
+    "id": "delegating_constructors",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.12 — Delegating constructors – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/delegating-constructors/",
+    "char_count": 15794,
+    "file_path": "learncpp_pf_oop_data\\OOP\\delegating_constructors.md"
+  },
+  {
+    "id": "deleting_functions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.4 — Deleting functions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/deleting-functions/",
+    "char_count": 4426,
+    "file_path": "learncpp_pf_oop_data\\PF\\deleting_functions.md"
+  },
+  {
+    "id": "destructors",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "19.3 — Destructors – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/destructors/",
+    "char_count": 7427,
+    "file_path": "learncpp_pf_oop_data\\PF\\destructors.md"
+  },
+  {
+    "id": "detecting_and_handling_errors",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "9.4 — Detecting and handling errors – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/detecting-and-handling-errors/",
+    "char_count": 12979,
+    "file_path": "learncpp_pf_oop_data\\PF\\detecting_and_handling_errors.md"
+  },
+  {
+    "id": "developing_your_first_program",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.11 — Developing your first program – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/developing-your-first-program/",
+    "char_count": 10272,
+    "file_path": "learncpp_pf_oop_data\\PF\\developing_your_first_program.md"
+  },
+  {
+    "id": "do_while_statements",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.9 — Do while statements – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/do-while-statements/",
+    "char_count": 4500,
+    "file_path": "learncpp_pf_oop_data\\PF\\do_while_statements.md"
+  },
+  {
+    "id": "dynamic_casting",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.10 — Dynamic casting – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/dynamic-casting/",
+    "char_count": 10478,
+    "file_path": "learncpp_pf_oop_data\\OOP\\dynamic_casting.md"
+  },
+  {
+    "id": "dynamic_memory_allocation_with_new_and_delete",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "19.1 — Dynamic memory allocation with new and delete – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/dynamic-memory-allocation-with-new-and-delete/",
+    "char_count": 17434,
+    "file_path": "learncpp_pf_oop_data\\PF\\dynamic_memory_allocation_with_new_and_delete.md"
+  },
+  {
+    "id": "dynamically_allocating_arrays",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "19.2 — Dynamically allocating arrays – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/dynamically-allocating-arrays/",
+    "char_count": 8345,
+    "file_path": "learncpp_pf_oop_data\\PF\\dynamically_allocating_arrays.md"
+  },
+  {
+    "id": "early_binding_and_late_binding",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.5 — Early binding and late binding – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/early-binding-and-late-binding/",
+    "char_count": 9699,
+    "file_path": "learncpp_pf_oop_data\\OOP\\early_binding_and_late_binding.md"
+  },
+  {
+    "id": "exception_dangers_and_downsides",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.8 — Exception dangers and downsides – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/exception-dangers-and-downsides/",
+    "char_count": 7133,
+    "file_path": "learncpp_pf_oop_data\\OOP\\exception_dangers_and_downsides.md"
+  },
+  {
+    "id": "exception_specifications_and_noexcept",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.9 — Exception specifications and noexcept – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/exception-specifications-and-noexcept/",
+    "char_count": 15513,
+    "file_path": "learncpp_pf_oop_data\\OOP\\exception_specifications_and_noexcept.md"
+  },
+  {
+    "id": "exceptions_classes_and_inheritance",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.5 — Exceptions, classes, and inheritance – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/exceptions-classes-and-inheritance/",
+    "char_count": 20698,
+    "file_path": "learncpp_pf_oop_data\\OOP\\exceptions_classes_and_inheritance.md"
+  },
+  {
+    "id": "exceptions_functions_and_stack_unwinding",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.3 — Exceptions, functions, and stack unwinding – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/exceptions-functions-and-stack-unwinding/",
+    "char_count": 11962,
+    "file_path": "learncpp_pf_oop_data\\OOP\\exceptions_functions_and_stack_unwinding.md"
+  },
+  {
+    "id": "finding_issues_before_they_become_problems",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.10 — Finding issues before they become problems – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/finding-issues-before-they-become-problems/",
+    "char_count": 8656,
+    "file_path": "learncpp_pf_oop_data\\PF\\finding_issues_before_they_become_problems.md"
+  },
+  {
+    "id": "fixed_width_integers_and_size_t",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.6 — Fixed",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/fixed-width-integers-and-size-t/",
+    "char_count": 20210,
+    "file_path": "learncpp_pf_oop_data\\PF\\fixed_width_integers_and_size_t.md"
+  },
+  {
+    "id": "floating_point_numbers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.8 — Floating point numbers – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/floating-point-numbers/",
+    "char_count": 18015,
+    "file_path": "learncpp_pf_oop_data\\PF\\floating_point_numbers.md"
+  },
+  {
+    "id": "for_statements",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.10 — For statements – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/for-statements/",
+    "char_count": 17717,
+    "file_path": "learncpp_pf_oop_data\\PF\\for_statements.md"
+  },
+  {
+    "id": "forward_declarations",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.7 — Forward declarations and definitions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/forward-declarations/",
+    "char_count": 20295,
+    "file_path": "learncpp_pf_oop_data\\PF\\forward_declarations.md"
+  },
+  {
+    "id": "friend_classes_and_friend_member_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.9 — Friend classes and friend member functions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/friend-classes-and-friend-member-functions/",
+    "char_count": 14999,
+    "file_path": "learncpp_pf_oop_data\\OOP\\friend_classes_and_friend_member_functions.md"
+  },
+  {
+    "id": "friend_non_member_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.8 — Friend non",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/friend-non-member-functions/",
+    "char_count": 14209,
+    "file_path": "learncpp_pf_oop_data\\OOP\\friend_non_member_functions.md"
+  },
+  {
+    "id": "function_overload_differentiation",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.2 — Function overload differentiation – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-overload-differentiation/",
+    "char_count": 6769,
+    "file_path": "learncpp_pf_oop_data\\PF\\function_overload_differentiation.md"
+  },
+  {
+    "id": "function_overload_resolution_and_ambiguous_matches",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.3 — Function overload resolution and ambiguous matches – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-overload-resolution-and-ambiguous-matches/",
+    "char_count": 15855,
+    "file_path": "learncpp_pf_oop_data\\PF\\function_overload_resolution_and_ambiguous_matches.md"
+  },
+  {
+    "id": "function_return_values_value_returning_functions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.2 — Function return values (value",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-return-values-value-returning-functions/",
+    "char_count": 19422,
+    "file_path": "learncpp_pf_oop_data\\PF\\function_return_values_value_returning_functions.md"
+  },
+  {
+    "id": "function_template_instantiation",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.7 — Function template instantiation – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-template-instantiation/",
+    "char_count": 19833,
+    "file_path": "learncpp_pf_oop_data\\PF\\function_template_instantiation.md"
+  },
+  {
+    "id": "function_template_specialization",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "26.3 — Function template specialization – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-template-specialization/",
+    "char_count": 6664,
+    "file_path": "learncpp_pf_oop_data\\OOP\\function_template_specialization.md"
+  },
+  {
+    "id": "function_templates_with_multiple_template_types",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.8 — Function templates with multiple template types – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-templates-with-multiple-template-types/",
+    "char_count": 12957,
+    "file_path": "learncpp_pf_oop_data\\PF\\function_templates_with_multiple_template_types.md"
+  },
+  {
+    "id": "function_templates",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.6 — Function templates – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-templates/",
+    "char_count": 13678,
+    "file_path": "learncpp_pf_oop_data\\PF\\function_templates.md"
+  },
+  {
+    "id": "function_try_blocks",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.7 — Function try blocks – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/function-try-blocks/",
+    "char_count": 8155,
+    "file_path": "learncpp_pf_oop_data\\OOP\\function_try_blocks.md"
+  },
+  {
+    "id": "generating_random_numbers_using_mersenne_twister",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.14 — Generating random numbers using Mersenne Twister – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/generating-random-numbers-using-mersenne-twister/",
+    "char_count": 22841,
+    "file_path": "learncpp_pf_oop_data\\PF\\generating_random_numbers_using_mersenne_twister.md"
+  },
+  {
+    "id": "global_random_numbers_random_h",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.15 — Global random numbers (Random.h) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/global-random-numbers-random-h/",
+    "char_count": 8005,
+    "file_path": "learncpp_pf_oop_data\\PF\\global_random_numbers_random_h.md"
+  },
+  {
+    "id": "goto_statements",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.7 — Goto statements – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/goto-statements/",
+    "char_count": 6145,
+    "file_path": "learncpp_pf_oop_data\\PF\\goto_statements.md"
+  },
+  {
+    "id": "halts_exiting_your_program_early",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.12 — Halts (exiting your program early) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/halts-exiting-your-program-early/",
+    "char_count": 10290,
+    "file_path": "learncpp_pf_oop_data\\PF\\halts_exiting_your_program_early.md"
+  },
+  {
+    "id": "header_files",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.11 — Header files – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/header-files/",
+    "char_count": 24919,
+    "file_path": "learncpp_pf_oop_data\\PF\\header_files.md"
+  },
+  {
+    "id": "header_guards",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.12 — Header guards – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/header-guards/",
+    "char_count": 13971,
+    "file_path": "learncpp_pf_oop_data\\PF\\header_guards.md"
+  },
+  {
+    "id": "hiding_inherited_functionality",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.8 — Hiding inherited functionality – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/hiding-inherited-functionality/",
+    "char_count": 6306,
+    "file_path": "learncpp_pf_oop_data\\OOP\\hiding_inherited_functionality.md"
+  },
+  {
+    "id": "how_to_design_your_first_programs",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.13 — How to design your first programs – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/how-to-design-your-first-programs/",
+    "char_count": 17649,
+    "file_path": "learncpp_pf_oop_data\\PF\\how_to_design_your_first_programs.md"
+  },
+  {
+    "id": "if_statements_and_blocks",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.2 — If statements and blocks – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/if-statements-and-blocks/",
+    "char_count": 11240,
+    "file_path": "learncpp_pf_oop_data\\PF\\if_statements_and_blocks.md"
+  },
+  {
+    "id": "in_and_out_parameters",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.13 — In and out parameters – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/in-and-out-parameters/",
+    "char_count": 10122,
+    "file_path": "learncpp_pf_oop_data\\PF\\in_and_out_parameters.md"
+  },
+  {
+    "id": "inheritance_and_access_specifiers",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.5 — Inheritance and access specifiers – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/inheritance-and-access-specifiers/",
+    "char_count": 14680,
+    "file_path": "learncpp_pf_oop_data\\OOP\\inheritance_and_access_specifiers.md"
+  },
+  {
+    "id": "input_and_output_io_streams",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.1 — Input and output (I/O) streams – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/input-and-output-io-streams/",
+    "char_count": 4623,
+    "file_path": "learncpp_pf_oop_data\\PF\\input_and_output_io_streams.md"
+  },
+  {
+    "id": "input_with_istream",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.2 — Input with istream – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/input-with-istream/",
+    "char_count": 6395,
+    "file_path": "learncpp_pf_oop_data\\PF\\input_with_istream.md"
+  },
+  {
+    "id": "introduction_to_c_style_arrays",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.7 — Introduction to C",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-c-style-arrays/",
+    "char_count": 15462,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_c_style_arrays.md"
+  },
+  {
+    "id": "introduction_to_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.2 — Introduction to classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-classes/",
+    "char_count": 11367,
+    "file_path": "learncpp_pf_oop_data\\OOP\\introduction_to_classes.md"
+  },
+  {
+    "id": "introduction_to_compound_data_types",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.1 — Introduction to compound data types – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-compound-data-types/",
+    "char_count": 4911,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_compound_data_types.md"
+  },
+  {
+    "id": "introduction_to_constructors",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.9 — Introduction to constructors – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-constructors/",
+    "char_count": 7785,
+    "file_path": "learncpp_pf_oop_data\\OOP\\introduction_to_constructors.md"
+  },
+  {
+    "id": "introduction_to_containers_and_arrays",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.1 — Introduction to containers and arrays – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-containers-and-arrays/",
+    "char_count": 13763,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_containers_and_arrays.md"
+  },
+  {
+    "id": "introduction_to_destructors",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.4 — Introduction to destructors – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-destructors/",
+    "char_count": 7436,
+    "file_path": "learncpp_pf_oop_data\\OOP\\introduction_to_destructors.md"
+  },
+  {
+    "id": "introduction_to_expressions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.10 — Introduction to expressions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-expressions/",
+    "char_count": 8879,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_expressions.md"
+  },
+  {
+    "id": "introduction_to_function_overloading",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.1 — Introduction to function overloading – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-function-overloading/",
+    "char_count": 5053,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_function_overloading.md"
+  },
+  {
+    "id": "introduction_to_function_parameters_and_arguments",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.4 — Introduction to function parameters and arguments – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-function-parameters-and-arguments/",
+    "char_count": 15523,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_function_parameters_and_arguments.md"
+  },
+  {
+    "id": "introduction_to_functions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.1 — Introduction to functions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-functions/",
+    "char_count": 9074,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_functions.md"
+  },
+  {
+    "id": "introduction_to_fundamental_data_types",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.1 — Introduction to fundamental data types – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-fundamental-data-types/",
+    "char_count": 9296,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_fundamental_data_types.md"
+  },
+  {
+    "id": "introduction_to_if_statements",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.10 — Introduction to if statements – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-if-statements/",
+    "char_count": 12693,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_if_statements.md"
+  },
+  {
+    "id": "introduction_to_inheritance",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.1 — Introduction to inheritance – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-inheritance/",
+    "char_count": 3634,
+    "file_path": "learncpp_pf_oop_data\\OOP\\introduction_to_inheritance.md"
+  },
+  {
+    "id": "introduction_to_iostream_cout_cin_and_endl",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.5 — Introduction to iostream: cout, cin, and endl – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-iostream-cout-cin-and-endl/",
+    "char_count": 24686,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_iostream_cout_cin_and_endl.md"
+  },
+  {
+    "id": "introduction_to_iterators",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "18.2 — Introduction to iterators – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-iterators/",
+    "char_count": 12317,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_iterators.md"
+  },
+  {
+    "id": "introduction_to_literals_and_operators",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.9 — Introduction to literals and operators – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-literals-and-operators/",
+    "char_count": 10726,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_literals_and_operators.md"
+  },
+  {
+    "id": "introduction_to_local_scope",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.5 — Introduction to local scope – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-local-scope/",
+    "char_count": 19226,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_local_scope.md"
+  },
+  {
+    "id": "introduction_to_loops_and_while_statements",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.8 — Introduction to loops and while statements – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-loops-and-while-statements/",
+    "char_count": 17295,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_loops_and_while_statements.md"
+  },
+  {
+    "id": "introduction_to_object_oriented_programming",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.1 — Introduction to object",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-object-oriented-programming/",
+    "char_count": 9396,
+    "file_path": "learncpp_pf_oop_data\\OOP\\introduction_to_object_oriented_programming.md"
+  },
+  {
+    "id": "introduction_to_objects_and_variables",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.3 — Introduction to objects and variables – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-objects-and-variables/",
+    "char_count": 12681,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_objects_and_variables.md"
+  },
+  {
+    "id": "introduction_to_overloading_the_i_o_operators",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.5 — Introduction to overloading the I/O operators – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-overloading-the-i-o-operators/",
+    "char_count": 10820,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_overloading_the_i_o_operators.md"
+  },
+  {
+    "id": "introduction_to_pointers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.7 — Introduction to pointers – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-pointers/",
+    "char_count": 20978,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_pointers.md"
+  },
+  {
+    "id": "introduction_to_program_defined_user_defined_types",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.1 — Introduction to program",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-program-defined-user-defined-types/",
+    "char_count": 13276,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_program_defined_user_defined_types.md"
+  },
+  {
+    "id": "introduction_to_random_number_generation",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.13 — Introduction to random number generation – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-random-number-generation/",
+    "char_count": 24575,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_random_number_generation.md"
+  },
+  {
+    "id": "introduction_to_scientific_notation",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.7 — Introduction to scientific notation – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-scientific-notation/",
+    "char_count": 8239,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_scientific_notation.md"
+  },
+  {
+    "id": "introduction_to_stdarray",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.1 — Introduction to std::array – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-stdarray/",
+    "char_count": 12373,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_stdarray.md"
+  },
+  {
+    "id": "introduction_to_stdstring",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.7 — Introduction to std::string – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-stdstring/",
+    "char_count": 19184,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_stdstring.md"
+  },
+  {
+    "id": "introduction_to_stdstring_view",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.8 — Introduction to std::string_view – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-stdstring_view/",
+    "char_count": 8516,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_stdstring_view.md"
+  },
+  {
+    "id": "introduction_to_stdvector_and_list_constructors",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.2 — Introduction to std::vector and list constructors – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-stdvector-and-list-constructors/",
+    "char_count": 20808,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_stdvector_and_list_constructors.md"
+  },
+  {
+    "id": "introduction_to_structs_members_and_member_selection",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.7 — Introduction to structs, members, and member selection – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-structs-members-and-member-selection/",
+    "char_count": 7832,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_structs_members_and_member_selection.md"
+  },
+  {
+    "id": "introduction_to_testing_your_code",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "9.1 — Introduction to testing your code – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-testing-your-code/",
+    "char_count": 13528,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_testing_your_code.md"
+  },
+  {
+    "id": "introduction_to_the_copy_constructor",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.14 — Introduction to the copy constructor – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-the-copy-constructor/",
+    "char_count": 13379,
+    "file_path": "learncpp_pf_oop_data\\OOP\\introduction_to_the_copy_constructor.md"
+  },
+  {
+    "id": "introduction_to_the_preprocessor",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.10 — Introduction to the preprocessor – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-the-preprocessor/",
+    "char_count": 13203,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_the_preprocessor.md"
+  },
+  {
+    "id": "introduction_to_type_conversion_and_static_cast",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.12 — Introduction to type conversion and static_cast – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/introduction-to-type-conversion-and-static_cast/",
+    "char_count": 16452,
+    "file_path": "learncpp_pf_oop_data\\PF\\introduction_to_type_conversion_and_static_cast.md"
+  },
+  {
+    "id": "keywords_and_naming_identifiers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.7 — Keywords and naming identifiers – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/keywords-and-naming-identifiers/",
+    "char_count": 14847,
+    "file_path": "learncpp_pf_oop_data\\PF\\keywords_and_naming_identifiers.md"
+  },
+  {
+    "id": "literals",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.2 — Literals – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/literals/",
+    "char_count": 16463,
+    "file_path": "learncpp_pf_oop_data\\PF\\literals.md"
+  },
+  {
+    "id": "lvalue_references_to_const",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.4 — Lvalue references to const – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/lvalue-references-to-const/",
+    "char_count": 10469,
+    "file_path": "learncpp_pf_oop_data\\PF\\lvalue_references_to_const.md"
+  },
+  {
+    "id": "lvalue_references",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.3 — Lvalue references – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/lvalue-references/",
+    "char_count": 13821,
+    "file_path": "learncpp_pf_oop_data\\PF\\lvalue_references.md"
+  },
+  {
+    "id": "member_functions_returning_references_to_data_members",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.7 — Member functions returning references to data members – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/member-functions-returning-references-to-data-members/",
+    "char_count": 13799,
+    "file_path": "learncpp_pf_oop_data\\OOP\\member_functions_returning_references_to_data_members.md"
+  },
+  {
+    "id": "member_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.3 — Member functions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/member-functions/",
+    "char_count": 19212,
+    "file_path": "learncpp_pf_oop_data\\OOP\\member_functions.md"
+  },
+  {
+    "id": "member_selection_with_pointers_and_references",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.12 — Member selection with pointers and references – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/member-selection-with-pointers-and-references/",
+    "char_count": 5715,
+    "file_path": "learncpp_pf_oop_data\\PF\\member_selection_with_pointers_and_references.md"
+  },
+  {
+    "id": "more_debugging_tactics",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.5 — More debugging tactics – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/more-debugging-tactics/",
+    "char_count": 7186,
+    "file_path": "learncpp_pf_oop_data\\PF\\more_debugging_tactics.md"
+  },
+  {
+    "id": "multidimensional_c_style_arrays",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.12 — Multidimensional C",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/multidimensional-c-style-arrays/",
+    "char_count": 10422,
+    "file_path": "learncpp_pf_oop_data\\PF\\multidimensional_c_style_arrays.md"
+  },
+  {
+    "id": "multidimensional_stdarray",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.13 — Multidimensional std::array – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/multidimensional-stdarray/",
+    "char_count": 15913,
+    "file_path": "learncpp_pf_oop_data\\PF\\multidimensional_stdarray.md"
+  },
+  {
+    "id": "multiple_inheritance",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.9 — Multiple inheritance – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/multiple-inheritance/",
+    "char_count": 9587,
+    "file_path": "learncpp_pf_oop_data\\OOP\\multiple_inheritance.md"
+  },
+  {
+    "id": "naming_collisions_and_an_introduction_to_namespaces",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.9 — Naming collisions and an introduction to namespaces – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/naming-collisions-and-an-introduction-to-namespaces/",
+    "char_count": 13841,
+    "file_path": "learncpp_pf_oop_data\\PF\\naming_collisions_and_an_introduction_to_namespaces.md"
+  },
+  {
+    "id": "nested_types_member_types",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.3 — Nested types (member types) – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/nested-types-member-types/",
+    "char_count": 8547,
+    "file_path": "learncpp_pf_oop_data\\OOP\\nested_types_member_types.md"
+  },
+  {
+    "id": "non_static_member_initialization",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.9 — Default member initialization – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/non-static-member-initialization/",
+    "char_count": 8575,
+    "file_path": "learncpp_pf_oop_data\\PF\\non_static_member_initialization.md"
+  },
+  {
+    "id": "non_type_template_parameters",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.9 — Non",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/non-type-template-parameters/",
+    "char_count": 10470,
+    "file_path": "learncpp_pf_oop_data\\PF\\non_type_template_parameters.md"
+  },
+  {
+    "id": "null_pointers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.8 — Null pointers – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/null-pointers/",
+    "char_count": 12825,
+    "file_path": "learncpp_pf_oop_data\\PF\\null_pointers.md"
+  },
+  {
+    "id": "numeral_systems_decimal_binary_hexadecimal_and_octal",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.3 — Numeral systems (decimal, binary, hexadecimal, and octal) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/numeral-systems-decimal-binary-hexadecimal-and-octal/",
+    "char_count": 11013,
+    "file_path": "learncpp_pf_oop_data\\PF\\numeral_systems_decimal_binary_hexadecimal_and_octal.md"
+  },
+  {
+    "id": "object_sizes_and_the_sizeof_operator",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.3 — Object sizes and the sizeof operator – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/object-sizes-and-the-sizeof-operator/",
+    "char_count": 11954,
+    "file_path": "learncpp_pf_oop_data\\PF\\object_sizes_and_the_sizeof_operator.md"
+  },
+  {
+    "id": "object_slicing",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.9 — Object slicing – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/object-slicing/",
+    "char_count": 9940,
+    "file_path": "learncpp_pf_oop_data\\OOP\\object_slicing.md"
+  },
+  {
+    "id": "order_of_construction_of_derived_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "24.3 — Order of construction of derived classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/order-of-construction-of-derived-classes/",
+    "char_count": 5465,
+    "file_path": "learncpp_pf_oop_data\\OOP\\order_of_construction_of_derived_classes.md"
+  },
+  {
+    "id": "output_with_ostream_and_ios",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.3 — Output with ostream and ios – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/output-with-ostream-and-ios/",
+    "char_count": 24907,
+    "file_path": "learncpp_pf_oop_data\\PF\\output_with_ostream_and_ios.md"
+  },
+  {
+    "id": "partial_template_specialization_for_pointers",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "26.6 — Partial template specialization for pointers – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/partial-template-specialization-for-pointers/",
+    "char_count": 9483,
+    "file_path": "learncpp_pf_oop_data\\OOP\\partial_template_specialization_for_pointers.md"
+  },
+  {
+    "id": "partial_template_specialization",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "26.5 — Partial template specialization – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/partial-template-specialization/",
+    "char_count": 14527,
+    "file_path": "learncpp_pf_oop_data\\OOP\\partial_template_specialization.md"
+  },
+  {
+    "id": "pass_by_address_part_2",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.11 — Pass by address (part 2) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pass-by-address-part-2/",
+    "char_count": 9784,
+    "file_path": "learncpp_pf_oop_data\\PF\\pass_by_address_part_2.md"
+  },
+  {
+    "id": "pass_by_address",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.10 — Pass by address – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pass-by-address/",
+    "char_count": 14117,
+    "file_path": "learncpp_pf_oop_data\\PF\\pass_by_address.md"
+  },
+  {
+    "id": "pass_by_const_lvalue_reference",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.6 — Pass by const lvalue reference – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pass-by-const-lvalue-reference/",
+    "char_count": 15806,
+    "file_path": "learncpp_pf_oop_data\\PF\\pass_by_const_lvalue_reference.md"
+  },
+  {
+    "id": "pass_by_lvalue_reference",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.5 — Pass by lvalue reference – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pass-by-lvalue-reference/",
+    "char_count": 8946,
+    "file_path": "learncpp_pf_oop_data\\PF\\pass_by_lvalue_reference.md"
+  },
+  {
+    "id": "passing_and_returning_stdarray",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.3 — Passing and returning std::array – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/passing-and-returning-stdarray/",
+    "char_count": 14641,
+    "file_path": "learncpp_pf_oop_data\\PF\\passing_and_returning_stdarray.md"
+  },
+  {
+    "id": "passing_and_returning_structs",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.10 — Passing and returning structs – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/passing-and-returning-structs/",
+    "char_count": 12467,
+    "file_path": "learncpp_pf_oop_data\\PF\\passing_and_returning_structs.md"
+  },
+  {
+    "id": "passing_stdvector",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.4 — Passing std::vector – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/passing-stdvector/",
+    "char_count": 8850,
+    "file_path": "learncpp_pf_oop_data\\PF\\passing_stdvector.md"
+  },
+  {
+    "id": "pointer_arithmetic_and_subscripting",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.9 — Pointer arithmetic and subscripting – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pointer-arithmetic-and-subscripting/",
+    "char_count": 14370,
+    "file_path": "learncpp_pf_oop_data\\PF\\pointer_arithmetic_and_subscripting.md"
+  },
+  {
+    "id": "pointers_and_const",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.9 — Pointers and const – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pointers-and-const/",
+    "char_count": 6236,
+    "file_path": "learncpp_pf_oop_data\\PF\\pointers_and_const.md"
+  },
+  {
+    "id": "pointers_and_references_to_the_base_class_of_derived_objects",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.1 — Pointers and references to the base class of derived objects – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pointers-and-references-to-the-base-class-of-derived-objects/",
+    "char_count": 14739,
+    "file_path": "learncpp_pf_oop_data\\OOP\\pointers_and_references_to_the_base_class_of_derived_objects.md"
+  },
+  {
+    "id": "pointers_to_pointers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "19.4 — Pointers to pointers and dynamic multidimensional arrays – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pointers-to-pointers/",
+    "char_count": 7406,
+    "file_path": "learncpp_pf_oop_data\\PF\\pointers_to_pointers.md"
+  },
+  {
+    "id": "printing_inherited_classes_using_operator",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.11 — Printing inherited classes using operator<< – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/printing-inherited-classes-using-operator/",
+    "char_count": 9450,
+    "file_path": "learncpp_pf_oop_data\\OOP\\printing_inherited_classes_using_operator.md"
+  },
+  {
+    "id": "programs_with_multiple_code_files",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.8 — Programs with multiple code files – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/programs-with-multiple-code-files/",
+    "char_count": 11539,
+    "file_path": "learncpp_pf_oop_data\\PF\\programs_with_multiple_code_files.md"
+  },
+  {
+    "id": "public_and_private_members_and_access_specifiers",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.5 — Public and private members and access specifiers – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/public-and-private-members-and-access-specifiers/",
+    "char_count": 19695,
+    "file_path": "learncpp_pf_oop_data\\OOP\\public_and_private_members_and_access_specifiers.md"
+  },
+  {
+    "id": "pure_virtual_functions_abstract_base_classes_and_interface_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.7 — Pure virtual functions, abstract base classes, and interface classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/pure-virtual-functions-abstract-base-classes-and-interface-classes/",
+    "char_count": 14674,
+    "file_path": "learncpp_pf_oop_data\\OOP\\pure_virtual_functions_abstract_base_classes_and_interface_classes.md"
+  },
+  {
+    "id": "random_file_io",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.7 — Random file I/O – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/random-file-io/",
+    "char_count": 10389,
+    "file_path": "learncpp_pf_oop_data\\PF\\random_file_io.md"
+  },
+  {
+    "id": "range_based_for_loops_for_each",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.8 — Range",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/range-based-for-loops-for-each/",
+    "char_count": 16201,
+    "file_path": "learncpp_pf_oop_data\\PF\\range_based_for_loops_for_each.md"
+  },
+  {
+    "id": "ref_qualifiers",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.10 — Ref qualifiers – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/ref-qualifiers/",
+    "char_count": 7796,
+    "file_path": "learncpp_pf_oop_data\\OOP\\ref_qualifiers.md"
+  },
+  {
+    "id": "rethrowing_exceptions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.6 — Rethrowing exceptions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/rethrowing-exceptions/",
+    "char_count": 7116,
+    "file_path": "learncpp_pf_oop_data\\OOP\\rethrowing_exceptions.md"
+  },
+  {
+    "id": "return_by_reference_and_return_by_address",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.12 — Return by reference and return by address – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/return-by-reference-and-return-by-address/",
+    "char_count": 17331,
+    "file_path": "learncpp_pf_oop_data\\PF\\return_by_reference_and_return_by_address.md"
+  },
+  {
+    "id": "returning_stdvector_and_an_introduction_to_move_semantics",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.5 — Returning std::vector, and an introduction to move semantics – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/returning-stdvector-and-an-introduction-to-move-semantics/",
+    "char_count": 11748,
+    "file_path": "learncpp_pf_oop_data\\PF\\returning_stdvector_and_an_introduction_to_move_semantics.md"
+  },
+  {
+    "id": "scoped_enumerations_enum_classes",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.6 — Scoped enumerations (enum classes) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/scoped-enumerations-enum-classes/",
+    "char_count": 12771,
+    "file_path": "learncpp_pf_oop_data\\PF\\scoped_enumerations_enum_classes.md"
+  },
+  {
+    "id": "signed_integers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.4 — Signed integers – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/signed-integers/",
+    "char_count": 9598,
+    "file_path": "learncpp_pf_oop_data\\PF\\signed_integers.md"
+  },
+  {
+    "id": "sorting_an_array_using_selection_sort",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "18.1 — Sorting an array using selection sort – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/sorting-an-array-using-selection-sort/",
+    "char_count": 15450,
+    "file_path": "learncpp_pf_oop_data\\PF\\sorting_an_array_using_selection_sort.md"
+  },
+  {
+    "id": "statements_and_the_structure_of_a_program",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.1 — Statements and the structure of a program – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/statements-and-the-structure-of-a-program/",
+    "char_count": 13545,
+    "file_path": "learncpp_pf_oop_data\\PF\\statements_and_the_structure_of_a_program.md"
+  },
+  {
+    "id": "static_member_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.7 — Static member functions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/static-member-functions/",
+    "char_count": 11786,
+    "file_path": "learncpp_pf_oop_data\\OOP\\static_member_functions.md"
+  },
+  {
+    "id": "static_member_variables",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.6 — Static member variables – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/static-member-variables/",
+    "char_count": 11246,
+    "file_path": "learncpp_pf_oop_data\\OOP\\static_member_variables.md"
+  },
+  {
+    "id": "stdarray_and_enumerations",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.6 — std::array and enumerations – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdarray-and-enumerations/",
+    "char_count": 12965,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdarray_and_enumerations.md"
+  },
+  {
+    "id": "stdarray_length_and_indexing",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.2 — std::array length and indexing – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdarray-length-and-indexing/",
+    "char_count": 10788,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdarray_length_and_indexing.md"
+  },
+  {
+    "id": "stdarray_of_class_types_and_brace_elision",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "17.4 — std::array of class types, and brace elision – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdarray-of-class-types-and-brace-elision/",
+    "char_count": 11086,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdarray_of_class_types_and_brace_elision.md"
+  },
+  {
+    "id": "stdcin_and_handling_invalid_input",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "9.5 — std::cin and handling invalid input – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdcin-and-handling-invalid-input/",
+    "char_count": 27011,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdcin_and_handling_invalid_input.md"
+  },
+  {
+    "id": "stdmove_if_noexcept",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.10 — std::move_if_noexcept – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdmove_if_noexcept/",
+    "char_count": 10099,
+    "file_path": "learncpp_pf_oop_data\\OOP\\stdmove_if_noexcept.md"
+  },
+  {
+    "id": "stdoptional",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.15 — std::optional – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdoptional/",
+    "char_count": 16039,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdoptional.md"
+  },
+  {
+    "id": "stdstring_view_part_2",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.9 — std::string_view (part 2) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdstring_view-part-2/",
+    "char_count": 26043,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdstring_view_part_2.md"
+  },
+  {
+    "id": "stdvector_and_stack_behavior",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.11 — std::vector and stack behavior – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdvector-and-stack-behavior/",
+    "char_count": 20892,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdvector_and_stack_behavior.md"
+  },
+  {
+    "id": "stdvector_and_the_unsigned_length_and_subscript_problem",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.3 — std::vector and the unsigned length and subscript problem – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdvector-and-the-unsigned-length-and-subscript-problem/",
+    "char_count": 19334,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdvector_and_the_unsigned_length_and_subscript_problem.md"
+  },
+  {
+    "id": "stdvector_bool",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.12 — std::vector<bool> – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdvector-bool/",
+    "char_count": 4582,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdvector_bool.md"
+  },
+  {
+    "id": "stdvector_resizing_and_capacity",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "16.10 — std::vector resizing and capacity – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stdvector-resizing-and-capacity/",
+    "char_count": 12422,
+    "file_path": "learncpp_pf_oop_data\\PF\\stdvector_resizing_and_capacity.md"
+  },
+  {
+    "id": "stream_classes_for_strings",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.4 — Stream classes for strings – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stream-classes-for-strings/",
+    "char_count": 4421,
+    "file_path": "learncpp_pf_oop_data\\PF\\stream_classes_for_strings.md"
+  },
+  {
+    "id": "stream_states_and_input_validation",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "28.5 — Stream states and input validation – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/stream-states-and-input-validation/",
+    "char_count": 21618,
+    "file_path": "learncpp_pf_oop_data\\PF\\stream_states_and_input_validation.md"
+  },
+  {
+    "id": "struct_aggregate_initialization",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.8 — Struct aggregate initialization – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/struct-aggregate-initialization/",
+    "char_count": 12971,
+    "file_path": "learncpp_pf_oop_data\\PF\\struct_aggregate_initialization.md"
+  },
+  {
+    "id": "struct_miscellany",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.11 — Struct miscellany – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/struct-miscellany/",
+    "char_count": 7900,
+    "file_path": "learncpp_pf_oop_data\\PF\\struct_miscellany.md"
+  },
+  {
+    "id": "switch_fallthrough_and_scoping",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.6 — Switch fallthrough and scoping – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/switch-fallthrough-and-scoping/",
+    "char_count": 9371,
+    "file_path": "learncpp_pf_oop_data\\PF\\switch_fallthrough_and_scoping.md"
+  },
+  {
+    "id": "switch_statement_basics",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "8.5 — Switch statement basics – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/switch-statement-basics/",
+    "char_count": 12837,
+    "file_path": "learncpp_pf_oop_data\\PF\\switch_statement_basics.md"
+  },
+  {
+    "id": "syntax_and_semantic_errors",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.1 — Syntax and semantic errors – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/syntax-and-semantic-errors/",
+    "char_count": 3899,
+    "file_path": "learncpp_pf_oop_data\\PF\\syntax_and_semantic_errors.md"
+  },
+  {
+    "id": "template_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "26.1 — Template classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/template-classes/",
+    "char_count": 13539,
+    "file_path": "learncpp_pf_oop_data\\OOP\\template_classes.md"
+  },
+  {
+    "id": "template_non_type_parameters",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "26.2 — Template non",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/template-non-type-parameters/",
+    "char_count": 3491,
+    "file_path": "learncpp_pf_oop_data\\OOP\\template_non_type_parameters.md"
+  },
+  {
+    "id": "temporary_class_objects",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.13 — Temporary class objects – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/temporary-class-objects/",
+    "char_count": 16052,
+    "file_path": "learncpp_pf_oop_data\\OOP\\temporary_class_objects.md"
+  },
+  {
+    "id": "the_as_if_rule_and_compile_time_optimization",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "5.4 — The as",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-as-if-rule-and-compile-time-optimization/",
+    "char_count": 13887,
+    "file_path": "learncpp_pf_oop_data\\PF\\the_as_if_rule_and_compile_time_optimization.md"
+  },
+  {
+    "id": "the_benefits_of_data_hiding_encapsulation",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "14.8 — The benefits of data hiding (encapsulation) – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-benefits-of-data-hiding-encapsulation/",
+    "char_count": 22866,
+    "file_path": "learncpp_pf_oop_data\\OOP\\the_benefits_of_data_hiding_encapsulation.md"
+  },
+  {
+    "id": "the_debugging_process",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.2 — The debugging process – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-debugging-process/",
+    "char_count": 5064,
+    "file_path": "learncpp_pf_oop_data\\PF\\the_debugging_process.md"
+  },
+  {
+    "id": "the_hidden_this_pointer_and_member_function_chaining",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "15.1 — The hidden “this” pointer and member function chaining – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-hidden-this-pointer-and-member-function-chaining/",
+    "char_count": 14267,
+    "file_path": "learncpp_pf_oop_data\\OOP\\the_hidden_this_pointer_and_member_function_chaining.md"
+  },
+  {
+    "id": "the_need_for_exceptions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.1 — The need for exceptions – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-need-for-exceptions/",
+    "char_count": 5646,
+    "file_path": "learncpp_pf_oop_data\\OOP\\the_need_for_exceptions.md"
+  },
+  {
+    "id": "the_override_and_final_specifiers_and_covariant_return_types",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.3 — The override and final specifiers, and covariant return types – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-override-and-final-specifiers-and-covariant-return-types/",
+    "char_count": 12708,
+    "file_path": "learncpp_pf_oop_data\\OOP\\the_override_and_final_specifiers_and_covariant_return_types.md"
+  },
+  {
+    "id": "the_virtual_table",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.6 — The virtual table – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/the-virtual-table/",
+    "char_count": 9278,
+    "file_path": "learncpp_pf_oop_data\\OOP\\the_virtual_table.md"
+  },
+  {
+    "id": "timing_your_code",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "18.4 — Timing your code – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/timing-your-code/",
+    "char_count": 9972,
+    "file_path": "learncpp_pf_oop_data\\PF\\timing_your_code.md"
+  },
+  {
+    "id": "type_deduction_with_pointers_references_and_const",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.14 — Type deduction with pointers, references, and const – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/type-deduction-with-pointers-references-and-const/",
+    "char_count": 16102,
+    "file_path": "learncpp_pf_oop_data\\PF\\type_deduction_with_pointers_references_and_const.md"
+  },
+  {
+    "id": "uncaught_exceptions_catch_all_handlers",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "27.4 — Uncaught exceptions and catch",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/uncaught-exceptions-catch-all-handlers/",
+    "char_count": 8610,
+    "file_path": "learncpp_pf_oop_data\\OOP\\uncaught_exceptions_catch_all_handlers.md"
+  },
+  {
+    "id": "uninitialized_variables_and_undefined_behavior",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.6 — Uninitialized variables and undefined behavior – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/uninitialized-variables-and-undefined-behavior/",
+    "char_count": 11379,
+    "file_path": "learncpp_pf_oop_data\\PF\\uninitialized_variables_and_undefined_behavior.md"
+  },
+  {
+    "id": "unscoped_enumerations",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.2 — Unscoped enumerations – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/unscoped-enumerations/",
+    "char_count": 18683,
+    "file_path": "learncpp_pf_oop_data\\PF\\unscoped_enumerations.md"
+  },
+  {
+    "id": "unscoped_enumerator_integral_conversions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "13.3 — Unscoped enumerator integral conversions – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/unscoped-enumerator-integral-conversions/",
+    "char_count": 12461,
+    "file_path": "learncpp_pf_oop_data\\PF\\unscoped_enumerator_integral_conversions.md"
+  },
+  {
+    "id": "unsigned_integers_and_why_to_avoid_them",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.5 — Unsigned integers, and why to avoid them – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/unsigned-integers-and-why-to-avoid-them/",
+    "char_count": 12250,
+    "file_path": "learncpp_pf_oop_data\\PF\\unsigned_integers_and_why_to_avoid_them.md"
+  },
+  {
+    "id": "using_an_integrated_debugger_running_and_breakpoints",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.7 — Using an integrated debugger: Running and breakpoints – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/using-an-integrated-debugger-running-and-breakpoints/",
+    "char_count": 12267,
+    "file_path": "learncpp_pf_oop_data\\PF\\using_an_integrated_debugger_running_and_breakpoints.md"
+  },
+  {
+    "id": "using_an_integrated_debugger_stepping",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.6 — Using an integrated debugger: Stepping – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/using-an-integrated-debugger-stepping/",
+    "char_count": 16402,
+    "file_path": "learncpp_pf_oop_data\\PF\\using_an_integrated_debugger_stepping.md"
+  },
+  {
+    "id": "using_an_integrated_debugger_the_call_stack",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.9 — Using an integrated debugger: The call stack – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/using-an-integrated-debugger-the-call-stack/",
+    "char_count": 4902,
+    "file_path": "learncpp_pf_oop_data\\PF\\using_an_integrated_debugger_the_call_stack.md"
+  },
+  {
+    "id": "using_an_integrated_debugger_watching_variables",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "3.8 — Using an integrated debugger: Watching variables – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/using-an-integrated-debugger-watching-variables/",
+    "char_count": 8915,
+    "file_path": "learncpp_pf_oop_data\\PF\\using_an_integrated_debugger_watching_variables.md"
+  },
+  {
+    "id": "using_function_templates_in_multiple_files",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "11.10 — Using function templates in multiple files – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/using-function-templates-in-multiple-files/",
+    "char_count": 5659,
+    "file_path": "learncpp_pf_oop_data\\PF\\using_function_templates_in_multiple_files.md"
+  },
+  {
+    "id": "value_categories_lvalues_and_rvalues",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "12.2 — Value categories (lvalues and rvalues) – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/value-categories-lvalues-and-rvalues/",
+    "char_count": 13401,
+    "file_path": "learncpp_pf_oop_data\\PF\\value_categories_lvalues_and_rvalues.md"
+  },
+  {
+    "id": "variable_assignment_and_initialization",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.4 — Variable assignment and initialization – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/variable-assignment-and-initialization/",
+    "char_count": 21677,
+    "file_path": "learncpp_pf_oop_data\\PF\\variable_assignment_and_initialization.md"
+  },
+  {
+    "id": "virtual_base_classes",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.8 — Virtual base classes – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/virtual-base-classes/",
+    "char_count": 6234,
+    "file_path": "learncpp_pf_oop_data\\OOP\\virtual_base_classes.md"
+  },
+  {
+    "id": "virtual_destructors_virtual_assignment_and_overriding_virtualization",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.4 — Virtual destructors, virtual assignment, and overriding virtualization – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/virtual-destructors-virtual-assignment-and-overriding-virtualization/",
+    "char_count": 6807,
+    "file_path": "learncpp_pf_oop_data\\OOP\\virtual_destructors_virtual_assignment_and_overriding_virtualization.md"
+  },
+  {
+    "id": "virtual_functions",
+    "module": "OOP",
+    "kind": "lesson",
+    "title": "25.2 — Virtual functions and polymorphism – Learn C++",
+    "level": "intermediate",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/virtual-functions/",
+    "char_count": 17561,
+    "file_path": "learncpp_pf_oop_data\\OOP\\virtual_functions.md"
+  },
+  {
+    "id": "void_functions_non_value_returning_functions",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.3 — Void functions (non",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/void-functions-non-value-returning-functions/",
+    "char_count": 6605,
+    "file_path": "learncpp_pf_oop_data\\PF\\void_functions_non_value_returning_functions.md"
+  },
+  {
+    "id": "void_pointers",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "19.5 — Void pointers – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/void-pointers/",
+    "char_count": 5059,
+    "file_path": "learncpp_pf_oop_data\\PF\\void_pointers.md"
+  },
+  {
+    "id": "void",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "4.2 — Void – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/void/",
+    "char_count": 2622,
+    "file_path": "learncpp_pf_oop_data\\PF\\void.md"
+  },
+  {
+    "id": "whitespace_and_basic_formatting",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "1.8 — Whitespace and basic formatting – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/whitespace-and-basic-formatting/",
+    "char_count": 11406,
+    "file_path": "learncpp_pf_oop_data\\PF\\whitespace_and_basic_formatting.md"
+  },
+  {
+    "id": "why_functions_are_useful_and_how_to_use_them_effectively",
+    "module": "PF",
+    "kind": "lesson",
+    "title": "2.6 — Why functions are useful, and how to use them effectively – Learn C++",
+    "level": "beginner",
+    "source_url": "https://www.learncpp.com/cpp-tutorial/why-functions-are-useful-and-how-to-use-them-effectively/",
+    "char_count": 4644,
+    "file_path": "learncpp_pf_oop_data\\PF\\why_functions_are_useful_and_how_to_use_them_effectively.md"
+  }
+]
