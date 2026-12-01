@@ -1,0 +1,21 @@
+﻿# Environment variables (Secrets)
+.env
+backend/.env
+frontend/.env
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+
+# Build outputs
+dist/
+frontend/dist/
+.DS_Store
