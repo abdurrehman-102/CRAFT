@@ -11,7 +11,9 @@ export async function fetchDashboardOverview(token) {
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.detail || "Unable to load dashboard overview.");
+    throw new Error(data.detail || "Failed to load dashboard summary.");
   }
   return data;
 }
+
+export const fetchDashboardSummary = fetchDashboardOverview;

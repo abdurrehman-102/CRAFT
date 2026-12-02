@@ -10,6 +10,8 @@ CHROMA_DB_PATH = str((BACKEND_DIR.parent / "RAG" / "learncpp_pf_oop_chroma_db").
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 MIN_SIMILARITY_THRESHOLD = 0.42
 
+_CHAPTER_LESSONS_RAM_CACHE: dict[str, list[dict[str, Any]]] = {}
+
 CHAPTER_TOPIC_MAP: dict[int, dict[str, Any]] = {
     1: {
         "title": "Variables and data types",
@@ -360,7 +362,201 @@ CHAPTER_TOPIC_MAP: dict[int, dict[str, Any]] = {
     },
 }
 
-# Core concept keywords mapped to their primary chapter so out-of-chapter queries are caught accurately
+CHAPTER_GUIDED_LESSONS: dict[int, list[dict[str, Any]]] = {
+    1: [
+        {
+            "lesson_id": "ch1_l1_program_structure",
+            "title": "C++ Program Structure, Statements & Comments",
+            "topics": [
+                "statements_and_the_structure_of_a_program",
+                "comments",
+                "whitespace_and_basic_formatting",
+                "developing_your_first_program",
+            ],
+        },
+        {
+            "lesson_id": "ch1_l2_variables_initialization",
+            "title": "Objects, Variables & Initialization Methods",
+            "topics": [
+                "introduction_to_objects_and_variables",
+                "variable_assignment_and_initialization",
+                "uninitialized_variables_and_undefined_behavior",
+                "keywords_and_naming_identifiers",
+            ],
+        },
+        {
+            "lesson_id": "ch1_l3_iostream_expressions",
+            "title": "Console I/O (std::cout, std::cin) & Expressions",
+            "topics": [
+                "introduction_to_iostream_cout_cin_and_endl",
+                "introduction_to_literals_and_operators",
+                "introduction_to_expressions",
+            ],
+        },
+        {
+            "lesson_id": "ch1_l4_fundamental_types",
+            "title": "Fundamental Data Types, Integers & Floating-Point",
+            "topics": [
+                "introduction_to_fundamental_data_types",
+                "void",
+                "object_sizes_and_the_sizeof_operator",
+                "signed_integers",
+                "unsigned_integers_and_why_to_avoid_them",
+                "fixed_width_integers_and_size_t",
+                "floating_point_numbers",
+            ],
+        },
+        {
+            "lesson_id": "ch1_l5_booleans_chars_casting",
+            "title": "Booleans, Characters & Type Conversion (static_cast)",
+            "topics": [
+                "boolean_values",
+                "chars",
+                "introduction_to_type_conversion_and_static_cast",
+            ],
+        },
+        {
+            "lesson_id": "ch1_l6_constants_constexpr",
+            "title": "Named Constants, Literals & Compile-Time Expressions",
+            "topics": [
+                "constant_variables_named_constants",
+                "literals",
+                "numeral_systems_decimal_binary_hexadecimal_and_octal",
+                "constant_expressions",
+                "constexpr_variables",
+            ],
+        },
+    ],
+    2: [
+        {
+            "lesson_id": "ch2_l1_control_flow_if",
+            "title": "Control Flow Introduction & If Statements",
+            "topics": ["control_flow_introduction", "introduction_to_if_statements", "if_statements_and_blocks"],
+        },
+        {
+            "lesson_id": "ch2_l2_if_pitfalls_constexpr",
+            "title": "Common If-Statement Pitfalls & Constexpr If",
+            "topics": ["common_if_statement_problems", "constexpr_if_statements"],
+        },
+        {
+            "lesson_id": "ch2_l3_switch_basics",
+            "title": "Switch Statement Basics & Case Labels",
+            "topics": ["switch_statement_basics"],
+        },
+        {
+            "lesson_id": "ch2_l4_switch_fallthrough_scope",
+            "title": "Switch Fallthrough, Break & Variable Scoping",
+            "topics": ["switch_fallthrough_and_scoping"],
+        },
+    ],
+    3: [
+        {
+            "lesson_id": "ch3_l1_while_dowhile",
+            "title": "While Loops & Do-While Loops",
+            "topics": ["introduction_to_loops_and_while_statements", "do_while_statements"],
+        },
+        {
+            "lesson_id": "ch3_l2_for_range_loops",
+            "title": "For Statements & Range-Based For Loops",
+            "topics": ["for_statements", "range_based_for_loops_for_each"],
+        },
+        {
+            "lesson_id": "ch3_l3_break_continue_halts",
+            "title": "Loop Control with Break, Continue & Early Halts",
+            "topics": ["break_and_continue", "halts_exiting_your_program_early", "goto_statements"],
+        },
+        {
+            "lesson_id": "ch3_l4_random_numbers",
+            "title": "Random Number Generation & Mersenne Twister",
+            "topics": [
+                "introduction_to_random_number_generation",
+                "generating_random_numbers_using_mersenne_twister",
+                "global_random_numbers_random_h",
+            ],
+        },
+    ],
+    4: [
+        {
+            "lesson_id": "ch4_l1_functions_return",
+            "title": "Introduction to Functions & Return Values",
+            "topics": [
+                "introduction_to_functions",
+                "function_return_values_value_returning_functions",
+                "void_functions_non_value_returning_functions",
+            ],
+        },
+        {
+            "lesson_id": "ch4_l2_parameters_scope",
+            "title": "Function Parameters, Arguments & Local Scope",
+            "topics": [
+                "introduction_to_function_parameters_and_arguments",
+                "introduction_to_local_scope",
+                "why_functions_are_useful_and_how_to_use_them_effectively",
+            ],
+        },
+        {
+            "lesson_id": "ch4_l3_headers_namespaces",
+            "title": "Forward Declarations, Header Files & Namespaces",
+            "topics": [
+                "forward_declarations",
+                "programs_with_multiple_code_files",
+                "naming_collisions_and_an_introduction_to_namespaces",
+                "header_files",
+                "header_guards",
+            ],
+        },
+        {
+            "lesson_id": "ch4_l4_overloading_defaults",
+            "title": "Function Overloading & Default Arguments",
+            "topics": [
+                "introduction_to_function_overloading",
+                "function_overload_differentiation",
+                "function_overload_resolution_and_ambiguous_matches",
+                "default_arguments",
+                "deleting_functions",
+            ],
+        },
+    ],
+    5: [
+        {
+            "lesson_id": "ch5_l1_arrays_loops",
+            "title": "Introduction to Arrays & Loop Traversal",
+            "topics": [
+                "introduction_to_containers_and_arrays",
+                "arrays_and_loops",
+                "array_indexing_and_length_using_enumerators",
+            ],
+        },
+        {
+            "lesson_id": "ch5_l2_std_array",
+            "title": "Modern Fixed Arrays with std::array",
+            "topics": [
+                "introduction_to_stdarray",
+                "stdarray_length_and_indexing",
+                "passing_and_returning_stdarray",
+            ],
+        },
+        {
+            "lesson_id": "ch5_l3_c_arrays_decay",
+            "title": "C-Style Arrays, Pointer Decay & Arithmetic",
+            "topics": [
+                "introduction_to_c_style_arrays",
+                "c_style_array_decay",
+                "pointer_arithmetic_and_subscripting",
+            ],
+        },
+        {
+            "lesson_id": "ch5_l4_multidim_sorting",
+            "title": "Multidimensional Arrays & Selection Sort",
+            "topics": [
+                "multidimensional_c_style_arrays",
+                "multidimensional_stdarray",
+                "sorting_an_array_using_selection_sort",
+            ],
+        },
+    ],
+}
+
 CHAPTER_CONCEPT_SIGNATURES: dict[int, list[str]] = {
     2: [r"\bif[\s-]else\b", r"\bswitch\s+statement\b", r"\bfallthrough\b"],
     3: [r"\bfor\s+loop\b", r"\bwhile\s+loop\b", r"\bdo[\s-]while\b", r"\bloops?\b"],
@@ -478,13 +674,90 @@ def _clean_chunk_text(raw_text: str) -> str:
     return text.strip()
 
 
+def _classify_code_or_output(block_text: str) -> str:
+    """Distinguishes runnable C++ source code from plain console/program output."""
+    cpp_markers = [
+        r"#include\b",
+        r"\bint\s+main\s*\(",
+        r"\bstd::(?:cout|cin|endl|string|string_view|vector|array|optional|move)\b",
+        r"\busing\s+namespace\b",
+        r"\breturn\s+0\s*;",
+        r"\b(?:class|struct|template|typename|namespace|constexpr|static_cast)\b",
+        r"\b(?:int|double|float|char|bool|void|auto)\s+[a-zA-Z_]\w*\s*(?:=|;|\[|\()",
+    ]
+    hits = sum(1 for pat in cpp_markers if re.search(pat, block_text))
+    if hits >= 1:
+        return "cpp"
+    if block_text.count(";") >= 2 and ("{" in block_text or "}" in block_text):
+        return "cpp"
+    return "output"
+
+
+def _extract_code_and_prose(raw_combined: str) -> tuple[list[str], list[dict[str, str]]]:
+    """Separates clean prose paragraphs from classified C++ code and program output blocks."""
+    code_blocks: list[dict[str, str]] = []
+    seen_blocks: set[str] = set()
+    prose_paragraphs: list[str] = []
+
+    def _add_block(raw_blk: str) -> None:
+        cleaned_blk = raw_blk.strip()
+        if not cleaned_blk or cleaned_blk in seen_blocks:
+            return
+        seen_blocks.add(cleaned_blk)
+        code_blocks.append(
+            {
+                "code": cleaned_blk,
+                "kind": _classify_code_or_output(cleaned_blk),
+            }
+        )
+
+    parts = re.split(r"(```[\s\S]*?```)", raw_combined)
+    for part in parts:
+        trimmed = part.strip()
+        if not trimmed:
+            continue
+        if trimmed.startswith("```") and trimmed.endswith("```"):
+            code = re.sub(r"^```[a-zA-Z0-9_+-]*\n?", "", trimmed)
+            code = re.sub(r"```$", "", code).strip()
+            _add_block(code)
+            continue
+
+        paragraphs = [p.strip() for p in trimmed.split("\n\n") if p.strip()]
+        current_code_lines: list[str] = []
+
+        for para in paragraphs:
+            lines = para.splitlines()
+            cpp_line_hits = sum(
+                1
+                for ln in lines
+                if re.search(
+                    r"^\s*(?:#include\b|int\s+main\s*\(|std::|return\s+0;|class\s+\w+|struct\s+\w+|void\s+\w+|for\s*\(|while\s*\(|if\s*\(|switch\s*\(|template\s*<|try\s*\{|catch\s*\(|\{|\}|//)",
+                    ln,
+                )
+            )
+            if len(lines) >= 2 and cpp_line_hits >= max(2, len(lines) // 2):
+                current_code_lines.append(para)
+            else:
+                if current_code_lines:
+                    _add_block("\n".join(current_code_lines))
+                    current_code_lines = []
+                if len(para) > 25 and not para.lower().startswith("next lesson"):
+                    prose_paragraphs.append(para)
+
+        if current_code_lines:
+            _add_block("\n".join(current_code_lines))
+
+    return prose_paragraphs, code_blocks
+
+
 class CuratedRAGEngine:
     def __init__(self) -> None:
         self._client = None
         self._collection = None
         self._embedder = None
 
-    def _ensure_initialized(self) -> None:
+    def _ensure_chroma_only(self) -> None:
+        """Fast initialization of ChromaDB collection without loading heavy embedding models."""
         if self._collection is None:
             if not os.path.exists(CHROMA_DB_PATH):
                 raise FileNotFoundError(
@@ -497,11 +770,26 @@ class CuratedRAGEngine:
             col_name = getattr(cols[0], "name", cols[0])
             self._collection = self._client.get_collection(col_name)
 
+    def _ensure_initialized(self) -> None:
+        self._ensure_chroma_only()
         if self._embedder is None:
             self._embedder = SentenceTransformer(EMBEDDING_MODEL_NAME)
 
+    def prewarm_study_cache(self) -> None:
+        """Pre-initializes ChromaDB and caches default Chapter 1 lessons in RAM on server startup."""
+        try:
+            self._ensure_chroma_only()
+            self.get_chapter_study_lessons(
+                1, {"learning_pace": "guided_slow", "explanation_style": "analogy_and_dry_run"}
+            )
+            self.get_chapter_study_lessons(
+                1, {"learning_pace": "moderate", "explanation_style": "step_by_step"}
+            )
+        except Exception:
+            pass
+
     def get_health_stats(self) -> dict[str, Any]:
-        self._ensure_initialized()
+        self._ensure_chroma_only()
         return {
             "chroma_path": CHROMA_DB_PATH,
             "collection_name": self._collection.name,
@@ -568,12 +856,12 @@ class CuratedRAGEngine:
                 }
 
         return {"allowed": True, "layer": "passed", "reason": None}
+
     def _detect_target_chapter_mismatch(
         self,
         query: str,
         permitted_indices: list[int],
     ) -> dict[str, Any] | None:
-        """Detects if query asks about a core concept from a chapter outside permitted_indices."""
         lowered = query.lower()
         for target_idx, patterns in CHAPTER_CONCEPT_SIGNATURES.items():
             if target_idx in permitted_indices:
@@ -637,7 +925,6 @@ class CuratedRAGEngine:
                     "citations": [],
                 }
 
-        # Determine effective permitted chapters for concept boundary guard
         if chapter_index is not None:
             effective_chapters = [chapter_index]
         elif allowed_chapter_indices is not None and len(allowed_chapter_indices) > 0:
@@ -752,6 +1039,209 @@ class CuratedRAGEngine:
             "chunks": grounded_chunks,
             "citations": citations,
         }
+
+    @staticmethod
+    def _format_clean_title(raw_title: str) -> str:
+        if not raw_title:
+            return "C++ Curriculum Lesson"
+        cleaned = re.sub(r"^\d+(?:\.\d+|x)?\s*[—–-]+\s*", "", raw_title).strip()
+        cleaned = re.sub(r"\s*[–—-]+\s*Learn C\+\+\s*$", "", cleaned, flags=re.IGNORECASE).strip()
+        return cleaned or raw_title
+
+    def _build_lesson_groups_for_chapter(self, chapter_index: int) -> list[dict[str, Any]]:
+        if chapter_index in CHAPTER_GUIDED_LESSONS:
+            return CHAPTER_GUIDED_LESSONS[chapter_index]
+
+        chapter_meta = CHAPTER_TOPIC_MAP[chapter_index]
+        topics = chapter_meta["topics"]
+        target_groups = min(6, max(4, (len(topics) + 2) // 3))
+        chunk_size = max(1, (len(topics) + target_groups - 1) // target_groups)
+
+        groups = []
+        for i in range(0, len(topics), chunk_size):
+            sub = topics[i : i + chunk_size]
+            readable_name = sub[0].replace("_", " ").title()
+            groups.append(
+                {
+                    "lesson_id": f"ch{chapter_index}_l{len(groups) + 1}",
+                    "title": f"{chapter_meta['title'].title()}: {readable_name}",
+                    "topics": sub,
+                }
+            )
+        return groups
+
+    def get_chapter_study_lessons(
+        self,
+        chapter_index: int,
+        learner_state: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Builds 4-6 adaptive, structured lessons with RAM caching and exact 1/3 reading gate timer."""
+        if chapter_index not in CHAPTER_TOPIC_MAP:
+            raise ValueError(f"Invalid chapter index: {chapter_index}")
+
+        state = learner_state or {}
+        pace = str(state.get("learning_pace", "moderate")).lower()
+        style = str(state.get("explanation_style", "step_by_step")).lower()
+        ram_key = f"v5_ch_{chapter_index}_{style}_{pace}"
+
+        if ram_key in _CHAPTER_LESSONS_RAM_CACHE:
+            return _CHAPTER_LESSONS_RAM_CACHE[ram_key]
+
+        self._ensure_chroma_only()
+        chapter_meta = CHAPTER_TOPIC_MAP[chapter_index]
+        ordered_topics = chapter_meta["topics"]
+
+        raw = self._collection.get(
+            where={"topic": {"$in": ordered_topics}},
+            include=["documents", "metadatas"],
+        )
+
+        docs = raw.get("documents") or []
+        metas = raw.get("metadatas") or []
+
+        grouped_by_slug: dict[str, list[dict[str, Any]]] = {}
+        for doc, meta in zip(docs, metas):
+            slug = meta.get("topic", "")
+            if not slug:
+                continue
+            cleaned_text = _clean_chunk_text(doc)
+            if not cleaned_text:
+                continue
+            grouped_by_slug.setdefault(slug, []).append(
+                {
+                    "chunk_index": int(meta.get("chunk_index", 0)),
+                    "title": self._format_clean_title(meta.get("title", "")),
+                    "source_url": meta.get("source_url", ""),
+                    "content": cleaned_text,
+                }
+            )
+
+        for slug_items in grouped_by_slug.values():
+            slug_items.sort(key=lambda x: x["chunk_index"])
+
+        lesson_groups = self._build_lesson_groups_for_chapter(chapter_index)
+        is_slow = "slow" in pace
+        is_fast = "fast" in pace
+        max_paras = 5 if is_fast else (12 if is_slow else 8)
+        max_codes = 2 if is_fast else (4 if is_slow else 3)
+
+        structured_lessons: list[dict[str, Any]] = []
+        for grp in lesson_groups:
+            sub_sections: list[dict[str, Any]] = []
+            all_codes: list[dict[str, str]] = []
+            seen_code_texts: set[str] = set()
+            references: list[dict[str, str]] = []
+            seen_urls: set[str] = set()
+
+            for slug in grp["topics"]:
+                items = grouped_by_slug.get(slug, [])
+                if not items:
+                    continue
+
+                seen_chunks: set[str] = set()
+                merged_slug_text = []
+                for it in items:
+                    if it["content"] not in seen_chunks:
+                        seen_chunks.add(it["content"])
+                        merged_slug_text.append(it["content"])
+
+                prose_list, code_list = _extract_code_and_prose("\n\n".join(merged_slug_text))
+                section_title = items[0]["title"] or slug.replace("_", " ").title()
+
+                if prose_list:
+                    sub_sections.append(
+                        {
+                            "heading": section_title,
+                            "paragraphs": prose_list[: 3 if is_fast else (5 if is_slow else 4)],
+                        }
+                    )
+
+                for c_obj in code_list:
+                    if c_obj["code"] not in seen_code_texts:
+                        seen_code_texts.add(c_obj["code"])
+                        all_codes.append(c_obj)
+
+                url = items[0]["source_url"]
+                if url and url not in seen_urls:
+                    seen_urls.add(url)
+                    references.append({"title": section_title, "source_url": url})
+
+            if not sub_sections and not all_codes:
+                continue
+
+            trimmed_sections = sub_sections[:max_paras]
+            trimmed_codes = all_codes[:max_codes]
+
+            takeaways: list[str] = []
+            for sec in trimmed_sections:
+                for p in sec["paragraphs"]:
+                    first_sentence = p.split(". ")[0].strip()
+                    if 35 <= len(first_sentence) <= 210 and not first_sentence.endswith("?"):
+                        clean_rule = first_sentence.rstrip(".") + "."
+                        if clean_rule not in takeaways:
+                            takeaways.append(clean_rule)
+                            break
+                if len(takeaways) >= 4:
+                    break
+
+            if not takeaways:
+                takeaways = [
+                    f"Understand the core syntax and semantics of {grp['title']}.",
+                    "Verify type safety and avoid undefined behavior in C++ expressions.",
+                ]
+
+            readable_style = style.replace("_", " ").title()
+            readable_pace = pace.replace("_", " ").title()
+            if "code" in style:
+                adaptive_intro = (
+                    f"{readable_style} ({readable_pace}): Inspect the C++ implementation first, "
+                    "then review the syntax rules and key takeaways."
+                )
+            elif "analogy" in style or "dry" in style:
+                adaptive_intro = (
+                    f"{readable_style} ({readable_pace}): Trace how values and memory change line by line "
+                    "through each concept and C++ example before marking as read."
+                )
+            else:
+                adaptive_intro = (
+                    f"{readable_style} ({readable_pace}): Work through each structured sub-topic sequentially "
+                    "and trace the C++ examples before marking this lesson as read."
+                )
+
+            total_words = sum(
+                len(" ".join(sec["paragraphs"]).split()) for sec in trimmed_sections
+            ) + sum(len(c["code"].split()) for c in trimmed_codes)
+
+            # Approximate reading time displayed on UI: 3 to 7 minutes based on topic detail & pace
+            raw_est_minutes = 3 + round(total_words / 220)
+            if is_slow:
+                raw_est_minutes += 1
+            elif is_fast:
+                raw_est_minutes -= 1
+            estimated_minutes = max(3, min(7, raw_est_minutes))
+
+            # Mandatory reading timer = exact 1/3 of approximate time (e.g., 6 min -> 2 min, 3 min -> 1 min)
+            min_read_seconds = estimated_minutes * 20
+
+            structured_lessons.append(
+                {
+                    "lesson_id": grp["lesson_id"],
+                    "lesson_number": len(structured_lessons) + 1,
+                    "title": grp["title"],
+                    "adaptive_intro": adaptive_intro,
+                    "explanation_style": style,
+                    "learning_pace": pace,
+                    "sections": trimmed_sections,
+                    "code_examples": trimmed_codes,
+                    "key_takeaways": takeaways,
+                    "references": references,
+                    "estimated_minutes": estimated_minutes,
+                    "min_read_seconds": min_read_seconds,
+                }
+            )
+
+        _CHAPTER_LESSONS_RAM_CACHE[ram_key] = structured_lessons
+        return structured_lessons
 
 
 rag_engine = CuratedRAGEngine()

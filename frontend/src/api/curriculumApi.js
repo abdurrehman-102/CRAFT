@@ -11,13 +11,13 @@ export async function fetchCurriculumRoadmap(token) {
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.detail || "Unable to load curriculum roadmap.");
+    throw new Error(data.detail || "Failed to load curriculum roadmap.");
   }
   return data;
 }
 
-export async function unlockFirstChapter(token) {
-  const response = await fetch(`${API_BASE_URL}/unlock-first`, {
+export async function unlockChapterOne(token) {
+  const response = await fetch(`${API_BASE_URL}/unlock-chapter-1`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -27,23 +27,7 @@ export async function unlockFirstChapter(token) {
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.detail || "Unable to unlock Chapter 1.");
-  }
-  return data;
-}
-
-export async function verifyChapterAccess(token, chapterIndex) {
-  const response = await fetch(`${API_BASE_URL}/chapter/${chapterIndex}/access`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.detail || "Chapter access denied.");
+    throw new Error(data.detail || "Failed to unlock Chapter 1.");
   }
   return data;
 }

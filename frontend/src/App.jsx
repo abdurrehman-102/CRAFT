@@ -4,6 +4,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import DashboardPage from "./pages/DashboardPage";
 import CurriculumPage from "./pages/CurriculumPage";
+import StudyPage from "./pages/StudyPage";
 import RagGuardrailTester from "./components/RagGuardrailTester";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
 
   const [pendingAskQuery, setPendingAskQuery] = useState("");
   const [selectedStudyChapter, setSelectedStudyChapter] = useState(null);
+  const [workspaceCodeSnippet, setWorkspaceCodeSnippet] = useState("");
 
   useEffect(() => {
     const root = document.documentElement;
@@ -87,6 +89,8 @@ export default function App() {
     localStorage.removeItem("craft_user");
     setToken("");
     setUser(null);
+    setSelectedStudyChapter(null);
+    setWorkspaceCodeSnippet("");
     setActivePage("dashboard");
   };
 
@@ -98,6 +102,11 @@ export default function App() {
   const handleOpenStudyChapter = (chapterObj) => {
     setSelectedStudyChapter(chapterObj);
     setActivePage("study");
+  };
+
+  const handleOpenInWorkspace = (codeText) => {
+    setWorkspaceCodeSnippet(codeText || "");
+    setActivePage("workspace");
   };
 
   if (!token || !user) {
@@ -140,6 +149,17 @@ export default function App() {
           />
         )}
 
+        {activePage === "study" && (
+          <StudyPage
+            token={token}
+            selectedChapter={selectedStudyChapter}
+            onSelectChapter={setSelectedStudyChapter}
+            onNavigate={setActivePage}
+            onAskAboutTopic={handleQuickAskSubmit}
+            onOpenInWorkspace={handleOpenInWorkspace}
+          />
+        )}
+
         {activePage === "ask" && (
           <RagGuardrailTester
             token={token}
@@ -150,6 +170,7 @@ export default function App() {
 
         {activePage !== "dashboard" &&
           activePage !== "curriculum" &&
+          activePage !== "study" &&
           activePage !== "ask" && (
             <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
               <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
@@ -157,14 +178,17 @@ export default function App() {
                   {activePage} Module
                 </span>
                 <h2 className="mt-3 text-lg font-bold text-[#0F172A] dark:text-white">
-                  {activePage === "study" &&
-                    `Guided Study: ${selectedStudyChapter?.chapter_key || "Active Chapter"} (Module 6 Next)`}
                   {activePage === "workspace" && "C++ Coding Workspace (Module 8 Next)"}
                   {activePage === "assessments" && "Chapter Assessment Engine (Module 10 Next)"}
                   {activePage === "certificate" && "Course Completion Certificate (Module 11 Next)"}
                   {activePage === "privacy" && "Privacy Policy"}
                   {activePage === "terms" && "Terms and Conditions"}
                 </h2>
+                {activePage === "workspace" && workspaceCodeSnippet && (
+                  <pre className="mt-4 overflow-x-auto rounded-md border border-slate-800 bg-slate-950 p-4 font-mono text-xs text-slate-100">
+                    <code>{workspaceCodeSnippet}</code>
+                  </pre>
+                )}
                 <button
                   type="button"
                   onClick={() => setActivePage("dashboard")}
