@@ -154,7 +154,7 @@ export default function DashboardPage({
             value={quickQuestion}
             onChange={(e) => setQuickQuestion(e.target.value)}
             aria-label="Enter your C++ question"
-            className="w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+            className="w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-950 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
           />
           <button
             type="submit"
@@ -209,7 +209,7 @@ export default function DashboardPage({
                   </p>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+               <div className="mt-5 flex flex-wrap items-center gap-3">
                   {readyForQuiz ? (
                     <button
                       type="button"
@@ -224,10 +224,9 @@ export default function DashboardPage({
                       onClick={() => onOpenStudyChapter(active_chapter)}
                       className="rounded-md bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                     >
-                      Resume Adapted Lesson
+                      {active_chapter.learning_percentage > 0 ? "Resume Lesson" : "Start Lesson"}
                     </button>
                   )}
-
                   <span className="text-xs text-[#475569] dark:text-slate-400">
                     {readyForQuiz
                       ? "100% study gate completed. Pass the quiz to unlock the next chapter."

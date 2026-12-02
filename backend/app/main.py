@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routes.auth import router as auth_router
 from app.routes.dashboard import router as dashboard_router
+from app.routes.curriculum import router as curriculum_router
+from app.routes.rag import router as rag_router
 
 app = FastAPI(title="CRAFT API", version="1.0.0")
 
@@ -20,6 +22,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(dashboard_router)
+app.include_router(curriculum_router)
+app.include_router(rag_router)
 
 @app.get("/api/health")
 async def health_check():

@@ -5,6 +5,11 @@ from app.models.auth_schemas import SignUpRequest, LoginRequest, TokenResponse
 from app.database import users_collection, learner_profiles_collection, progress_collection
 from app.utils.security import hash_password, verify_password, create_access_token, get_current_user
 from app.models.auth_schemas import SignUpRequest, LoginRequest, ResetPasswordRequest, TokenResponse
+from datetime import datetime, timezone
+from typing import Literal
+from bson import ObjectId
+from pydantic import BaseModel
+
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -184,3 +189,46 @@ async def reset_password(data: ResetPasswordRequest):
 
     return {"message": "Password reset successfully. Please sign in with your new password."}
 
+
+class ThemePreferenceUpdate(BaseModel):
+    theme_preference: Literal["light", "dark", "system"]
+
+
+@router.patch("/theme")
+async def update_theme_preference(
+    payload: ThemePreferenceUpdate,
+    current_user: dict = Depends(get_current_user),
+):
+    raw_id = current_user.get("_id")
+    query_filter = (
+        {"_id": ObjectId(raw_id)}
+        if isinstance(raw_id, str) and ObjectId.is_valid(raw_id)
+        else {"_id": raw_id}
+    )
+
+    result = await users_collection.update_one(
+        query_filter,
+        {
+            "$set": {
+                "theme_preference": payload.theme_preference,
+                "updated_at": datetime.now(timezone.utc),
+            }
+        },
+    )
+
+    if result.matched_count == 0 and current_user.get("email"):
+        result = await users_collection.update_one(
+            {"email": current_user["email"]},
+            {
+                "$set": {
+                    "theme_preference": payload.theme_preference,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+        )
+
+    return {
+        "message": "Theme preference updated successfully.",
+        "theme_preference": payload.theme_preference,
+        "matched": result.matched_count,
+    }
