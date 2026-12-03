@@ -5,7 +5,21 @@ import Footer from "./components/Footer";
 import DashboardPage from "./pages/DashboardPage";
 import CurriculumPage from "./pages/CurriculumPage";
 import StudyPage from "./pages/StudyPage";
-import RagGuardrailTester from "./components/RagGuardrailTester";
+import AskCraftPage from "./pages/AskCraftPage";
+
+const ACTIVE_PAGE_STORAGE_KEY = "craft_active_page_v1";
+const STUDY_CHAPTER_STORAGE_KEY = "craft_selected_study_chapter_v1";
+const VALID_PAGES = new Set([
+  "dashboard",
+  "curriculum",
+  "study",
+  "ask",
+  "workspace",
+  "assessments",
+  "certificate",
+  "privacy",
+  "terms",
+]);
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem("craft_token") || "");
@@ -14,15 +28,58 @@ export default function App() {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(() => {
+    try {
+      const savedPage = localStorage.getItem(ACTIVE_PAGE_STORAGE_KEY);
+      if (savedPage && VALID_PAGES.has(savedPage)) {
+        return savedPage;
+      }
+    } catch {
+      // Ignore storage access error
+    }
+    return "dashboard";
+  });
 
   const [themeMode, setThemeMode] = useState(() => {
     return localStorage.getItem("craft_theme") || "system";
   });
 
   const [pendingAskQuery, setPendingAskQuery] = useState("");
-  const [selectedStudyChapter, setSelectedStudyChapter] = useState(null);
+  const [selectedStudyChapter, setSelectedStudyChapter] = useState(() => {
+    try {
+      const savedChapter = localStorage.getItem(STUDY_CHAPTER_STORAGE_KEY);
+      return savedChapter ? JSON.parse(savedChapter) : null;
+    } catch {
+      return null;
+    }
+  });
   const [workspaceCodeSnippet, setWorkspaceCodeSnippet] = useState("");
+
+  const navigateToPage = (nextPage) => {
+    const target = VALID_PAGES.has(nextPage) ? nextPage : "dashboard";
+    setActivePage(target);
+    try {
+      localStorage.setItem(ACTIVE_PAGE_STORAGE_KEY, target);
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  const handleSelectStudyChapter = (chapterObj) => {
+    setSelectedStudyChapter(chapterObj);
+    try {
+      if (chapterObj) {
+        localStorage.setItem(
+          STUDY_CHAPTER_STORAGE_KEY,
+          JSON.stringify(chapterObj)
+        );
+      } else {
+        localStorage.removeItem(STUDY_CHAPTER_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -72,7 +129,7 @@ export default function App() {
     if (sessionData.user?.theme_preference) {
       setThemeMode(sessionData.user.theme_preference);
     }
-    setActivePage("dashboard");
+    navigateToPage("dashboard");
   };
 
   const handleUserUpdated = (partialUpdates) => {
@@ -87,6 +144,12 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem("craft_token");
     localStorage.removeItem("craft_user");
+    try {
+      localStorage.removeItem(ACTIVE_PAGE_STORAGE_KEY);
+      localStorage.removeItem(STUDY_CHAPTER_STORAGE_KEY);
+    } catch {
+      // Ignore storage error
+    }
     setToken("");
     setUser(null);
     setSelectedStudyChapter(null);
@@ -96,17 +159,17 @@ export default function App() {
 
   const handleQuickAskSubmit = (questionText) => {
     setPendingAskQuery(questionText);
-    setActivePage("ask");
+    navigateToPage("ask");
   };
 
   const handleOpenStudyChapter = (chapterObj) => {
-    setSelectedStudyChapter(chapterObj);
-    setActivePage("study");
+    handleSelectStudyChapter(chapterObj);
+    navigateToPage("study");
   };
 
   const handleOpenInWorkspace = (codeText) => {
     setWorkspaceCodeSnippet(codeText || "");
-    setActivePage("workspace");
+    navigateToPage("workspace");
   };
 
   if (!token || !user) {
@@ -124,7 +187,7 @@ export default function App() {
       <Navbar
         user={user}
         activePage={activePage}
-        onNavigate={setActivePage}
+        onNavigate={navigateToPage}
         themeMode={themeMode}
         onThemeChange={handleThemeChange}
         onLogout={handleLogout}
@@ -134,7 +197,9 @@ export default function App() {
         {activePage === "dashboard" && (
           <DashboardPage
             token={token}
-            onNavigate={setActivePage}
+            onSelectChapter={handleSelectStudyChapter}
+            onNavigate={navigateToPage}
+            onAskAboutTopic={handleQuickAskSubmit}
             onQuickAskSubmit={handleQuickAskSubmit}
             onOpenStudyChapter={handleOpenStudyChapter}
           />
@@ -144,8 +209,9 @@ export default function App() {
           <CurriculumPage
             token={token}
             onUserUpdated={handleUserUpdated}
+            onSelectChapter={handleSelectStudyChapter}
             onOpenStudyChapter={handleOpenStudyChapter}
-            onNavigate={setActivePage}
+            onNavigate={navigateToPage}
           />
         )}
 
@@ -153,18 +219,20 @@ export default function App() {
           <StudyPage
             token={token}
             selectedChapter={selectedStudyChapter}
-            onSelectChapter={setSelectedStudyChapter}
-            onNavigate={setActivePage}
+            onSelectChapter={handleSelectStudyChapter}
+            onNavigate={navigateToPage}
             onAskAboutTopic={handleQuickAskSubmit}
             onOpenInWorkspace={handleOpenInWorkspace}
           />
         )}
 
         {activePage === "ask" && (
-          <RagGuardrailTester
+          <AskCraftPage
             token={token}
             initialQuery={pendingAskQuery}
             onClearInitialQuery={() => setPendingAskQuery("")}
+            onOpenInWorkspace={handleOpenInWorkspace}
+            onNavigate={navigateToPage}
           />
         )}
 
@@ -179,8 +247,8 @@ export default function App() {
                 </span>
                 <h2 className="mt-3 text-lg font-bold text-[#0F172A] dark:text-white">
                   {activePage === "workspace" && "C++ Coding Workspace (Module 8 Next)"}
-                  {activePage === "assessments" && "Chapter Assessment Engine (Module 10 Next)"}
-                  {activePage === "certificate" && "Course Completion Certificate (Module 11 Next)"}
+                  {activePage === "assessments" && "Chapter Assessment Engine (Module 9 Next)"}
+                  {activePage === "certificate" && "Course Completion Certificate"}
                   {activePage === "privacy" && "Privacy Policy"}
                   {activePage === "terms" && "Terms and Conditions"}
                 </h2>
@@ -191,7 +259,7 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setActivePage("dashboard")}
+                  onClick={() => navigateToPage("dashboard")}
                   className="mt-5 rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   Back to Dashboard
@@ -201,7 +269,7 @@ export default function App() {
           )}
       </main>
 
-      <Footer onNavigate={setActivePage} />
+      <Footer onNavigate={navigateToPage} />
     </div>
   );
 }
