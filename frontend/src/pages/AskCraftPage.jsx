@@ -9,12 +9,31 @@ import {
 
 const ASK_HANDOFF_FLAG_KEY = "craft_in_ask_handoff_v2";
 
+const CASUAL_GREETING_REGEX =
+  /^(hi|hello|hey|salam|assalam|aoa|kaise ho|kaise hu|kesy ho|kya hal|kya haal|theek ho|thik ho|thek ho|mei thek|main theek|shukriya|thanks|ok|okay|bye|good morning|good evening|good night|tutor sab)\b/i;
+
+const GENERAL_START_REGEX =
+  /\b(start|shuru|kidhr|kahan|programming|begin|beginner|roadmap)\b/i;
+
+function isCasualGreeting(text) {
+  const clean = (text || "").trim().toLowerCase();
+  if (!clean) return false;
+  const words = clean.split(/\s+/).filter(Boolean);
+  return words.length <= 6 && CASUAL_GREETING_REGEX.test(clean);
+}
+
+function isGeneralStartQuestion(text) {
+  return GENERAL_START_REGEX.test((text || "").trim());
+}
+
+function sanitizeRawHtmlBreaks(rawText) {
+  return String(rawText || "").replace(/<br\s*\/?>/gi, "\n");
+}
+
 function formatCitationTitle(rawTitle) {
   if (!rawTitle) return "Curriculum Reference";
   let cleaned = String(rawTitle).trim();
-  // Strip leading section numbers such as "4.1 — ", "1.3 — ", "13.x — ", "14.15: "
   cleaned = cleaned.replace(/^\d+(?:\.[0-9a-zA-Z]+)?\s*[—–\-:]\s*/i, "");
-  // Strip trailing site suffix so only the clean topic name remains
   cleaned = cleaned.replace(/\s*[—–\-]\s*Learn\s*C\+\+\s*$/i, "");
   return cleaned.trim() || rawTitle;
 }
@@ -46,7 +65,8 @@ function detectIsRunnableCode(codeText, languageTag) {
 function CodeSnippetCard({ code, language, onOpenInWorkspace }) {
   const [copied, setCopied] = useState(false);
   const langLower = (language || "").trim().toLowerCase();
-  const isRunnableCode = detectIsRunnableCode(code, language);
+  const cleanCode = sanitizeRawHtmlBreaks(code);
+  const isRunnableCode = detectIsRunnableCode(cleanCode, language);
 
   const headerLabel = !isRunnableCode
     ? "Sample Program Output"
@@ -56,7 +76,7 @@ function CodeSnippetCard({ code, language, onOpenInWorkspace }) {
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(cleanCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -83,7 +103,7 @@ function CodeSnippetCard({ code, language, onOpenInWorkspace }) {
           {isRunnableCode && onOpenInWorkspace && (
             <button
               type="button"
-              onClick={() => onOpenInWorkspace(code)}
+              onClick={() => onOpenInWorkspace(cleanCode)}
               className="rounded bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8]"
             >
               Open in Workspace
@@ -93,7 +113,7 @@ function CodeSnippetCard({ code, language, onOpenInWorkspace }) {
       </div>
 
       <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-slate-100">
-        <code>{code}</code>
+        <code>{cleanCode}</code>
       </pre>
     </div>
   );
@@ -101,7 +121,7 @@ function CodeSnippetCard({ code, language, onOpenInWorkspace }) {
 
 function renderInlineFormatting(text) {
   if (!text) return null;
-  const cleaned = String(text).replace(/<br\s*\/?>/gi, "\n");
+  const cleaned = sanitizeRawHtmlBreaks(text);
   const lines = cleaned.split("\n");
 
   return lines.map((lineStr, lineIdx) => {
@@ -199,7 +219,7 @@ function MarkdownTableCard({ headerRow, bodyRows }) {
 }
 
 function renderTextAndTablesSegment(segment, segKey) {
-  const rawLines = segment.split("\n");
+  const rawLines = sanitizeRawHtmlBreaks(segment).split("\n");
   const elements = [];
   let i = 0;
 
@@ -325,7 +345,9 @@ function renderTextAndTablesSegment(segment, segKey) {
 }
 
 function FormattedAssistantBody({ content, isStreaming, onOpenInWorkspace }) {
-  if (!content && isStreaming) {
+  const safeContent = sanitizeRawHtmlBreaks(content);
+
+  if (!safeContent && isStreaming) {
     return (
       <div className="flex items-center gap-2 py-1 text-xs text-[#64748B] dark:text-slate-400">
         <span className="h-2 w-2 animate-pulse rounded-full bg-[#2563EB]" />
@@ -334,7 +356,7 @@ function FormattedAssistantBody({ content, isStreaming, onOpenInWorkspace }) {
     );
   }
 
-  const segments = content.split(/(```[\s\S]*?```)/g);
+  const segments = safeContent.split(/(```[\s\S]*?```)/g);
   let lastRenderedOutputText = "";
 
   return (
@@ -502,7 +524,6 @@ export default function AskCraftPage({
     }
   }, [token, initialQuery]);
 
-  // Smooth damped glide via requestAnimationFrame so scrolling never stutters or stops mid-stream
   const glideToBottom = useCallback(() => {
     if (smoothScrollRafRef.current) return;
 
@@ -537,7 +558,6 @@ export default function AskCraftPage({
     };
   }, []);
 
-  // Only pause auto-scroll when the user actively scrolls upward via wheel/touch
   const handleUserWheel = (e) => {
     if (e.deltaY < 0) {
       userScrolledUpRef.current = true;
@@ -587,7 +607,6 @@ export default function AskCraftPage({
     return collected;
   }, [scopeMode, selectedChapter, scopeMetadata]);
 
-  // Clean scope label: always "All Unlocked Chapters" when no single chapter is chosen
   const selectedChapterLabel = useMemo(() => {
     if (!selectedChapter) {
       return "All Unlocked Chapters";
@@ -659,6 +678,8 @@ export default function AskCraftPage({
     userScrolledUpRef.current = false;
     setAgentStatus("Understanding your question...");
 
+    const isGreeting = isCasualGreeting(trimmed);
+
     const userMsg = {
       role: "user",
       content: trimmed,
@@ -670,6 +691,7 @@ export default function AskCraftPage({
       content: "",
       in_scope: true,
       citations: [],
+      isGreeting,
       locked_chapter_notice: null,
       chapter_scope_mismatch: null,
       isStreaming: true,
@@ -719,7 +741,7 @@ export default function AskCraftPage({
               copy[lastIdx] = {
                 ...copy[lastIdx],
                 in_scope: meta.in_scope !== false,
-                citations: meta.citations || [],
+                citations: isGreeting ? [] : meta.citations || [],
                 locked_chapter_notice: meta.locked_chapter_notice || null,
                 chapter_scope_mismatch: meta.chapter_scope_mismatch || null,
               };
@@ -735,7 +757,7 @@ export default function AskCraftPage({
             if (lastIdx >= 0 && copy[lastIdx].role === "assistant") {
               copy[lastIdx] = {
                 ...copy[lastIdx],
-                content: (copy[lastIdx].content || "") + piece,
+                content: sanitizeRawHtmlBreaks((copy[lastIdx].content || "") + piece),
               };
             }
             return copy;
@@ -748,9 +770,13 @@ export default function AskCraftPage({
             if (lastIdx >= 0 && copy[lastIdx].role === "assistant") {
               copy[lastIdx] = {
                 ...copy[lastIdx],
-                content: doneData.full_text || copy[lastIdx].content,
+                content: sanitizeRawHtmlBreaks(
+                  doneData.full_text || copy[lastIdx].content
+                ),
                 in_scope: doneData.in_scope !== false,
-                citations: doneData.citations || copy[lastIdx].citations,
+                citations: isGreeting
+                  ? []
+                  : doneData.citations || copy[lastIdx].citations,
                 locked_chapter_notice:
                   doneData.locked_chapter_notice || copy[lastIdx].locked_chapter_notice,
                 chapter_scope_mismatch:
@@ -1093,12 +1119,21 @@ export default function AskCraftPage({
                   );
                 }
 
+                const prevUserPrompt =
+                  mIdx > 0 && messages[mIdx - 1]?.role === "user"
+                    ? messages[mIdx - 1].content
+                    : "";
+                const hideCitationsForGreeting =
+                  Boolean(msg.isGreeting) || isCasualGreeting(prevUserPrompt);
+                const hideGeneralChapterNotice =
+                  isGeneralStartQuestion(prevUserPrompt);
+
                 return (
                   <div
                     key={mIdx}
                     className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC]/80 p-5 transition-all duration-200 dark:border-slate-800 dark:bg-slate-950/70"
                   >
-                    {msg.locked_chapter_notice && (
+                    {msg.locked_chapter_notice && !hideGeneralChapterNotice && (
                       <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-[11px] font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                         {msg.locked_chapter_notice.message}
                       </div>
@@ -1132,27 +1167,30 @@ export default function AskCraftPage({
                       </div>
                     )}
 
-                    {msg.citations?.length > 0 && !msg.isStreaming && (
-                      <div className="mt-4 border-t border-[#E2E8F0] pt-3 dark:border-slate-800">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                          Verified Syllabus Sources
-                        </p>
-                        <div className="mt-1.5 flex flex-wrap gap-2">
-                          {msg.citations.map((cit, cIdx) => (
-                            <a
-                              key={cIdx}
-                              href={cit.source_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#2563EB] transition-colors duration-150 hover:border-[#2563EB] dark:border-slate-800 dark:bg-slate-900 dark:text-blue-400"
-                            >
-                              <span>{formatCitationTitle(cit.title)}</span>
-                              <span>&rarr;</span>
-                            </a>
-                          ))}
+                    {!hideCitationsForGreeting &&
+                      msg.in_scope !== false &&
+                      msg.citations?.length > 0 &&
+                      !msg.isStreaming && (
+                        <div className="mt-4 border-t border-[#E2E8F0] pt-3 dark:border-slate-800">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                            Verified Syllabus Sources
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-2">
+                            {msg.citations.map((cit, cIdx) => (
+                              <a
+                                key={cIdx}
+                                href={cit.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#2563EB] transition-colors duration-150 hover:border-[#2563EB] dark:border-slate-800 dark:bg-slate-900 dark:text-blue-400"
+                              >
+                                <span>{formatCitationTitle(cit.title)}</span>
+                                <span>&rarr;</span>
+                              </a>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                   </div>
                 );
               })

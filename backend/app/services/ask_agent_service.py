@@ -88,12 +88,32 @@ CHAPTER_STARTER_QUESTIONS: dict[int, list[str]] = {
 }
 
 ROMAN_URDU_MARKERS = re.compile(
-    r"\b(kia|kya|hota|hoty|hotay|hai|hain|kyu|kyun|kaise|kesay|aur|mein|mei|me|ka|ki|ke|ko|"
+    r"\b(kia|kya|hota|hoty|hotay|hai|hain|hy|hn|kyu|kyun|kaise|kesay|kaisy|aur|mein|mei|me|ka|ki|ke|ko|"
     r"samjhao|samjha|smjhao|smjha|smjh|samajh|batao|btao|btain|tafseel|misal|misalein|farq|likho|"
-    r"kro|karo|krdo|kardo|acha|theek|nahi|ni|mujhe|mjhe|iska|uska|isay|usay|trf|taraf|"
-    r"sawal|jwab|jawab|daita|deta|deti|pooch|poocho|pucho|konsa|kaunsa|wala|wali|abhi|mazeed|hoga|hogi|aayega)\b",
+    r"kro|karo|krdo|kardo|krna|karna|acha|theek|thik|nahi|ni|mujhe|mjhe|mujha|mjha|iska|uska|isay|usay|trf|taraf|"
+    r"sawal|jwab|jawab|daita|deta|deti|pooch|poocho|pucho|konsa|kaunsa|wala|wali|abhi|mazeed|hoga|hogi|aayega|"
+    r"seekhni|seekhna|seekhne|seekhny|sikhni|sikhna|sikhne|chahiya|chahiye|kidhr|kahan|shuru|phoch|poch)\b",
     re.IGNORECASE,
 )
+
+CASUAL_GREETING_REGEX = re.compile(
+    r"^(hi|hello|hey|salam|assalam|aoa|kaise ho|kaise hu|kesy ho|kaisy ho|kya hal|kya haal|theek ho|thik ho|thek ho|mei thek|main theek|shukriya|thanks|ok|okay|bye|good morning|good evening|good night|tutor sab)\b",
+    re.IGNORECASE,
+)
+
+DONT_KNOW_LEARNING_REGEX = re.compile(
+    r"\b(mujhe\s*(nahi|ni)\s*(aata|ata|pata)|mjhe\s*(nahi|ni)\s*(aata|ata|pata)|"
+    r"mujha\s*(ata|aata)\s*(h|hai|hy)?\s*(nahi|ni)|"
+    r"(seekhne|seekhny|sikhne|sikhny|seekhni|seekhna|sikhni|sikhna)\s*(aaya|aya|hy|hai|hain|hn)|"
+    r"(cpp|c\+\+|programming)\s*(seekhni|seekhna|sikhni|sikhna|shuru|start)|"
+    r"(kidhr|kahan)\s*(sy|se)\s*(start|shuru)|"
+    r"i\s*don'?t\s*know|not\s*sure\s*yet|just\s*learning|here\s*to\s*learn|want\s*to\s*learn)\b",
+    re.IGNORECASE,
+)
+
+
+def _strip_br_tags(text: str) -> str:
+    return re.sub(r"<br\s*/?>", "\n", text or "", flags=re.IGNORECASE)
 
 
 class AskCraftMultiAgentService:
@@ -175,6 +195,22 @@ class AskCraftMultiAgentService:
         return current_session_lang or "English"
 
     @staticmethod
+    def _is_casual_greeting(query: str) -> bool:
+        clean = " ".join((query or "").strip().lower().split())
+        if not clean:
+            return False
+        words = clean.split()
+        return len(words) <= 6 and bool(CASUAL_GREETING_REGEX.search(clean))
+
+    @staticmethod
+    def _is_salam_greeting(query: str) -> bool:
+        return bool(re.search(r"\b(salam|assalam|aoa)\b", (query or "").lower()))
+
+    @staticmethod
+    def _is_learning_help_request(query: str) -> bool:
+        return bool(DONT_KNOW_LEARNING_REGEX.search((query or "").strip()))
+
+    @staticmethod
     def _is_quiz_request(query: str) -> bool:
         lowered = (query or "").strip().lower()
         quiz_patterns = [
@@ -218,42 +254,33 @@ class AskCraftMultiAgentService:
             ),
             None,
         )
-        if not last_assistant:
+        if not last_assistant or not last_assistant.get("is_quiz_turn"):
             return False
 
         cleaned = (query or "").strip()
         if not cleaned:
             return False
 
-        # If the user is explicitly asking a brand new question, it is NOT a quiz answer
+        if AskCraftMultiAgentService._is_learning_help_request(cleaned):
+            return False
+
         if AskCraftMultiAgentService._is_new_topic_question(cleaned):
             return False
 
-        if AskCraftMultiAgentService._is_quiz_request(cleaned) or AskCraftMultiAgentService._is_more_examples_request(cleaned):
+        if AskCraftMultiAgentService._is_quiz_request(
+            cleaned
+        ) or AskCraftMultiAgentService._is_more_examples_request(cleaned):
             return False
 
-        last_text = last_assistant.get("content", "")
-        tail_text = last_text[-700:].lower()
-
-        was_quiz_turn = bool(
-            last_assistant.get("is_quiz_turn")
-            or "?" in tail_text
-            or re.search(
-                r"(option\s*[a-d]\b|\ba\)\s|\bb\)\s|\bc\)\s|\bd\)\s|your\s*answer|apna\s*jawab|jwab|jawab|predict|output\s*kya|batao|batayein|guess)",
-                tail_text,
-            )
-        )
-        if not was_quiz_turn:
-            return False
-
-        if len(cleaned.split()) <= 25:
-            return True
-        return False
+        return len(cleaned.split()) <= 20
 
     @staticmethod
     def _is_conversational_followup(query: str) -> bool:
         cleaned = (query or "").strip().lower()
         words = cleaned.split()
+
+        if AskCraftMultiAgentService._is_learning_help_request(cleaned):
+            return True
 
         if AskCraftMultiAgentService._is_quiz_request(cleaned):
             return True
@@ -294,19 +321,22 @@ class AskCraftMultiAgentService:
                 txt = (msg.get("content") or "").strip()
                 if (
                     txt
+                    and not AskCraftMultiAgentService._is_casual_greeting(txt)
                     and not AskCraftMultiAgentService._is_conversational_followup(txt)
-                    and len(txt.split()) >= 3
+                    and len(txt.split()) >= 2
                 ):
                     substantive_users.append(txt)
                     if len(substantive_users) >= 2:
                         break
 
-        # Use the tail of the last assistant message so the active question/topic is preserved
         last_assistant_tail = next(
             (
-                (m.get("content") or "").strip()[-450:]
+                (m.get("content") or "").strip()[-400:]
                 for m in reversed(chat_history)
-                if m.get("role") == "assistant" and m.get("in_scope", True) and m.get("content")
+                if m.get("role") == "assistant"
+                and m.get("in_scope", True)
+                and m.get("intent") != "greeting"
+                and m.get("content")
             ),
             "",
         )
@@ -394,6 +424,12 @@ class AskCraftMultiAgentService:
     ) -> str:
         cleaned = (query or "").strip()
 
+        if self._is_learning_help_request(cleaned):
+            prev_topic = self._extract_previous_topic_context(chat_history)
+            if prev_topic:
+                return f"Beginner friendly explanation with simple example for: {prev_topic}"
+            return "Introduction to C++ programming structure main function cout variables beginner roadmap"
+
         if self._is_conversational_followup(cleaned) or self._is_answering_prior_quiz(
             cleaned, chat_history
         ):
@@ -436,8 +472,10 @@ class AskCraftMultiAgentService:
             query, chat_history, fallback_chapter_idx
         )
 
-        if self._is_conversational_followup(query) or self._is_answering_prior_quiz(
-            query, chat_history
+        if (
+            self._is_learning_help_request(query)
+            or self._is_conversational_followup(query)
+            or self._is_answering_prior_quiz(query, chat_history)
         ):
             return heuristic_english
 
@@ -504,11 +542,17 @@ class AskCraftMultiAgentService:
         lowered_norm = (normalized_english_query or "").lower()
 
         is_quiz_req = self._is_quiz_request(original_query)
-        is_quiz_ans = self._is_answering_prior_quiz(original_query, chat_history)
+        is_learning_help = self._is_learning_help_request(original_query)
+        is_quiz_ans = (
+            False
+            if is_learning_help
+            else self._is_answering_prior_quiz(original_query, chat_history)
+        )
         is_more_examples = self._is_more_examples_request(original_query)
 
         from_definition_to_detail = bool(
-            re.search(
+            is_learning_help
+            or re.search(
                 r"\b(defination|definition|basic|zero|shuru|step\s*by\s*step|detail|details|tafseel|smjh\s*nahi|samajh\s*nahi)\b",
                 lowered_orig,
             )
@@ -532,6 +576,17 @@ class AskCraftMultiAgentService:
                 "Ask the student ONE clear, engaging practice question on the current topic so they can test their understanding. "
                 "You can ask either a 4-option MCQ (A, B, C, D) OR a short conceptual / code-output question. "
                 "Do NOT reveal the answer yet — invite the student to reply with their answer."
+            )
+        elif is_learning_help:
+            intent = "beginner_supportive_explanation"
+            structure_hint = (
+                "IMPORTANT: The student is saying they want to learn C++/programming from the beginning or do not know it yet. "
+                "Do NOT pick a random narrow example like 'multiplying a number by 2', do NOT mark anything as 'Incorrect', "
+                "and do NOT ask an unsolicited quiz or MCQ.\n"
+                "1. **Warm Welcome & Clear Roadmap:** Briefly outline the beginner learning sequence (1. Basic Program Structure & `std::cout`, 2. Variables & Data Types, 3. Input with `std::cin`, 4. Conditions & Loops, 5. Functions).\n"
+                "2. **Step 1 — Your First C++ Program:** Show a clean, classic 'Hello, World!' C++17 program (`#include <iostream>`, `int main()`, `std::cout`) with its console output.\n"
+                "3. **Line-by-Line Beginner Breakdown:** Explain each of the 4-5 lines in simple, jargon-free language.\n"
+                "4. **Friendly Next Step:** Ask which step they want to explore next (e.g., Variables or Input/Output)."
             )
         elif is_more_examples:
             intent = "additional_examples"
@@ -579,6 +634,10 @@ class AskCraftMultiAgentService:
             )
 
         adaptation_notes = [lang_directive]
+        if not (is_quiz_req or is_quiz_ans):
+            adaptation_notes.append(
+                "Do NOT include an unsolicited quiz, MCQ, or practice question at the end of this response."
+            )
         if from_definition_to_detail:
             adaptation_notes.append(
                 "PROGRESSIVE DETAIL MODE: Start with an unmistakably clear textbook-grade definition first, "
@@ -646,7 +705,7 @@ class AskCraftMultiAgentService:
         grounded_context = "\n\n---\n\n".join(context_blocks)
 
         extra_quiz_rule = ""
-        if plan.get("intent") != "quiz_evaluation":
+        if plan.get("intent") not in ("quiz_evaluation", "beginner_supportive_explanation"):
             extra_quiz_rule = (
                 "3. **Include Edge Cases:** Include a clean Markdown **Edge Cases** table testing 2-3 boundary "
                 "or tricky inputs (e.g., exact threshold values, zero, negative numbers) and their expected results.\n"
@@ -673,9 +732,8 @@ class AskCraftMultiAgentService:
         recent_turns = chat_history[-4:]
         for idx, turn in enumerate(recent_turns):
             role = turn.get("role")
-            content = (turn.get("content") or "").strip()
+            content = _strip_br_tags((turn.get("content") or "").strip())
             if role in ("user", "assistant") and content:
-                # Never truncate the tail of the latest assistant message so follow-up questions remain intact
                 is_latest_turn = idx == len(recent_turns) - 1
                 limit = 3600 if is_latest_turn else 1600
                 messages.append({"role": role, "content": content[-limit:]})
@@ -697,7 +755,7 @@ class AskCraftMultiAgentService:
             body_parts.append(f"> {note}\n")
         body_parts.append(f"### {lead_chunk.get('title', 'Curriculum Concept')}\n")
         for ch in chunks[:3]:
-            body_parts.append(ch.get("content", "").strip())
+            body_parts.append(_strip_br_tags(ch.get("content", "").strip()))
         return "\n\n".join(body_parts)
 
     async def stream_ask_response(
@@ -709,6 +767,51 @@ class AskCraftMultiAgentService:
         scope_mode: str = "open",
         selected_chapter: int | None = None,
     ) -> AsyncGenerator[tuple[str, dict[str, Any]], None]:
+        # Handle casual greetings cleanly without chapter lock notices or syllabus citations
+        if self._is_casual_greeting(query):
+            is_salam = self._is_salam_greeting(query)
+            if session_language == "Roman Urdu":
+                prefix = "Wa Alaikum Assalam! " if is_salam else ""
+                greeting_reply = (
+                    f"{prefix}Main bilkul theek hoon, shukriya! Aap kaise hain?\n\n"
+                    "Jab aap tayar hon, to koi bhi C++ ya programming concept pooch sakte hain ya `quiz me` likh kar practice shuru kar sakte hain."
+                )
+            else:
+                prefix = "Wa Alaikum Assalam! " if is_salam else "Hello! "
+                greeting_reply = (
+                    f"{prefix}I'm doing well, thank you! How are you doing?\n\n"
+                    "Whenever you're ready, feel free to ask any C++ or programming question or type `quiz me` to practice."
+                )
+
+            yield (
+                "metadata",
+                {
+                    "in_scope": True,
+                    "guardrail_triggered": None,
+                    "intent": "greeting",
+                    "is_quiz_turn": False,
+                    "citations": [],
+                    "locked_chapter_notice": None,
+                    "chapter_scope_mismatch": None,
+                },
+            )
+            for word in re.findall(r"\S+\s*", greeting_reply):
+                yield ("token", {"text": word})
+                await asyncio.sleep(0.01)
+
+            yield (
+                "done",
+                {
+                    "full_text": greeting_reply,
+                    "in_scope": True,
+                    "is_quiz_turn": False,
+                    "citations": [],
+                    "locked_chapter_notice": None,
+                    "chapter_scope_mismatch": None,
+                },
+            )
+            return
+
         learner_state = current_user.get("learner_state", {})
         api_key = self._get_api_key()
         unlocked_chapters = await self.get_user_unlocked_chapters(current_user)
@@ -759,7 +862,8 @@ class AskCraftMultiAgentService:
         )
 
         is_interactive_or_followup = bool(
-            self._is_conversational_followup(query)
+            self._is_learning_help_request(query)
+            or self._is_conversational_followup(query)
             or self._is_answering_prior_quiz(query, chat_history)
         )
 
@@ -871,7 +975,7 @@ class AskCraftMultiAgentService:
 
         locked_notice = (
             await self.check_locked_chapter_notice(current_user, chunks)
-            if scope_mode == "open" and chunks
+            if scope_mode == "open" and chunks and not self._is_learning_help_request(query)
             else None
         )
 
@@ -982,13 +1086,14 @@ class AskCraftMultiAgentService:
                                     .get("content")
                                 )
                                 if delta:
-                                    accumulated_tokens.append(delta)
-                                    yield ("token", {"text": delta})
+                                    cleaned_delta = _strip_br_tags(delta)
+                                    accumulated_tokens.append(cleaned_delta)
+                                    yield ("token", {"text": cleaned_delta})
                             except json.JSONDecodeError:
                                 continue
                         break
 
-            final_text = "".join(accumulated_tokens).strip()
+            final_text = _strip_br_tags("".join(accumulated_tokens)).strip()
             if not final_text:
                 final_text = self._build_offline_grounded_fallback(chunks)
                 yield ("token", {"text": final_text})

@@ -6,6 +6,7 @@ import DashboardPage from "./pages/DashboardPage";
 import CurriculumPage from "./pages/CurriculumPage";
 import StudyPage from "./pages/StudyPage";
 import AskCraftPage from "./pages/AskCraftPage";
+import WorkspacePage from "./pages/WorkspacePage";
 
 const ACTIVE_PAGE_STORAGE_KEY = "craft_active_page_v1";
 const STUDY_CHAPTER_STORAGE_KEY = "craft_selected_study_chapter_v1";
@@ -236,27 +237,32 @@ export default function App() {
           />
         )}
 
+        {activePage === "workspace" && (
+          <WorkspacePage
+            token={token}
+            initialCode={workspaceCodeSnippet}
+            onClearInitialCode={() => setWorkspaceCodeSnippet("")}
+            themeMode={themeMode}
+            onAskAboutTopic={handleQuickAskSubmit}
+          />
+        )}
+
         {activePage !== "dashboard" &&
           activePage !== "curriculum" &&
           activePage !== "study" &&
-          activePage !== "ask" && (
+          activePage !== "ask" &&
+          activePage !== "workspace" && (
             <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
               <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                 <span className="rounded bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold uppercase text-[#2563EB] dark:bg-blue-950/60 dark:text-blue-400">
                   {activePage} Module
                 </span>
                 <h2 className="mt-3 text-lg font-bold text-[#0F172A] dark:text-white">
-                  {activePage === "workspace" && "C++ Coding Workspace (Module 8 Next)"}
                   {activePage === "assessments" && "Chapter Assessment Engine (Module 9 Next)"}
                   {activePage === "certificate" && "Course Completion Certificate"}
                   {activePage === "privacy" && "Privacy Policy"}
                   {activePage === "terms" && "Terms and Conditions"}
                 </h2>
-                {activePage === "workspace" && workspaceCodeSnippet && (
-                  <pre className="mt-4 overflow-x-auto rounded-md border border-slate-800 bg-slate-950 p-4 font-mono text-xs text-slate-100">
-                    <code>{workspaceCodeSnippet}</code>
-                  </pre>
-                )}
                 <button
                   type="button"
                   onClick={() => navigateToPage("dashboard")}
