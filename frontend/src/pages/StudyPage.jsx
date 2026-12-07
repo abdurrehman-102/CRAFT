@@ -1,24 +1,568 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   fetchStudyOverview,
   completeStudyLesson,
-  cancelStudySession,
+  markChapterVideoWatched,
 } from "../api/studyApi";
+import { getChapterVideo } from "../config/chapterVideos";
 
-const ASK_HANDOFF_FLAG_KEY = "craft_in_ask_handoff_v2";
-const OTHER_NAV_LABELS = new Set([
-  "dashboard",
-  "curriculum",
-  "workspace",
-  "assessments",
-  "sign out",
+const REQUIRED_VIDEO_WATCH_PERCENT = 80;
+const MAX_CONTINUOUS_DELTA_SECONDS = 3.5;
+
+// Client-side cache & in-flight deduplication so StrictMode / tab switches never stall
+const STUDY_OVERVIEW_CACHE = new Map();
+const IN_FLIGHT_OVERVIEW_REQUESTS = new Map();
+let ytApiLoadPromise = null;
+
+const STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "into",
+  "that",
+  "this",
+  "what",
+  "when",
+  "how",
+  "why",
+  "introduction",
+  "basic",
+  "basics",
+  "overview",
+  "part",
+  "chapter",
+  "summary",
+  "quiz",
 ]);
 
-function formatMinutesSeconds(totalSeconds) {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+function getOverviewCacheKey(token, chapterIndex) {
+  return `${token || "anon"}::${chapterIndex || "default"}`;
+}
+
+function fetchStudyOverviewDeduplicated(token, chapterIndex) {
+  const key = getOverviewCacheKey(token, chapterIndex);
+  if (IN_FLIGHT_OVERVIEW_REQUESTS.has(key)) {
+    return IN_FLIGHT_OVERVIEW_REQUESTS.get(key);
+  }
+
+  const reqPromise = fetchStudyOverview(token, chapterIndex)
+    .then((data) => {
+      STUDY_OVERVIEW_CACHE.set(key, data);
+      if (data?.chapter_index) {
+        STUDY_OVERVIEW_CACHE.set(
+          getOverviewCacheKey(token, data.chapter_index),
+          data
+        );
+      }
+      return data;
+    })
+    .finally(() => {
+      IN_FLIGHT_OVERVIEW_REQUESTS.delete(key);
+    });
+
+  IN_FLIGHT_OVERVIEW_REQUESTS.set(key, reqPromise);
+  return reqPromise;
+}
+
+function updateCachedOverview(token, chapterIndex, updaterFn) {
+  const specificKey = getOverviewCacheKey(token, chapterIndex);
+  const defaultKey = getOverviewCacheKey(token, null);
+
+  if (STUDY_OVERVIEW_CACHE.has(specificKey)) {
+    STUDY_OVERVIEW_CACHE.set(
+      specificKey,
+      updaterFn(STUDY_OVERVIEW_CACHE.get(specificKey))
+    );
+  }
+  const defaultEntry = STUDY_OVERVIEW_CACHE.get(defaultKey);
+  if (defaultEntry && defaultEntry.chapter_index === chapterIndex) {
+    STUDY_OVERVIEW_CACHE.set(defaultKey, updaterFn(defaultEntry));
+  }
+}
+
+/**
+ * Strips leading LearnCpp section numbers like "1.6 — ", "3.x - ", "10.2: "
+ * so only the clean topic name is displayed.
+ */
+function cleanReferenceTopicName(rawTitle = "") {
+  return String(rawTitle)
+    .replace(
+      /^\s*(?:chapter\s+)?\d+(?:\.(?:\d+|[xX]))*[a-z]?\s*(?:[-–—:|.]\s*|\s+)/i,
+      ""
+    )
+    .trim();
+}
+
+/**
+ * Matches each lesson reference to its most relevant section inside the lesson
+ * based on keyword overlap with section headings and paragraphs.
+ */
+function mapReferencesToSections(sections = [], references = []) {
+  const sectionRefs = sections.map(() => []);
+  if (!sections.length || !references.length) return sectionRefs;
+
+  const seenUrls = new Set();
+  const uniqueRefs = [];
+
+  for (const ref of references) {
+    if (!ref?.source_url) continue;
+    const topicName = cleanReferenceTopicName(ref.title);
+    if (!topicName) continue;
+    const dedupeKey = `${ref.source_url}::${topicName.toLowerCase()}`;
+    if (seenUrls.has(dedupeKey)) continue;
+    seenUrls.add(dedupeKey);
+    uniqueRefs.push({
+      topicName,
+      source_url: ref.source_url,
+    });
+  }
+
+  for (const ref of uniqueRefs) {
+    const keywords = ref.topicName
+      .toLowerCase()
+      .replace(/[^a-z0-9_+\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+
+    let bestSectionIdx = -1;
+    let bestScore = 0;
+
+    sections.forEach((sec, idx) => {
+      const headingText = String(sec.heading || "").toLowerCase();
+      const bodyText = Array.isArray(sec.paragraphs)
+        ? sec.paragraphs.join(" ").toLowerCase()
+        : "";
+
+      let score = 0;
+      for (const kw of keywords) {
+        if (headingText.includes(kw)) score += 3;
+        if (bodyText.includes(kw)) score += 1;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestSectionIdx = idx;
+      }
+    });
+
+    const targetIdx =
+      bestSectionIdx >= 0 ? bestSectionIdx : sections.length - 1;
+    sectionRefs[targetIdx].push(ref);
+  }
+
+  return sectionRefs;
+}
+
+/**
+ * Splits a paragraph containing embedded ```cpp ... ``` or ``` ... ``` fenced blocks
+ * into clean text segments and structured code/output card blocks.
+ */
+function parseParagraphSegments(rawPara) {
+  if (typeof rawPara !== "string" || !rawPara.includes("```")) {
+    return [{ type: "text", text: rawPara }];
+  }
+
+  const fenceRegex = /```([a-zA-Z0-9_+-]*)\s*([\s\S]*?)```/g;
+  const segments = [];
+  let lastIndex = 0;
+  let match;
+  let pendingOutputLabel = false;
+
+  while ((match = fenceRegex.exec(rawPara)) !== null) {
+    const precedingText = rawPara.slice(lastIndex, match.index).trim();
+
+    if (precedingText) {
+      if (/^(?:expected\s+(?:program\s+)?)?output\s*:?$/i.test(precedingText)) {
+        pendingOutputLabel = true;
+      } else {
+        const trailingOutputMatch = precedingText.match(
+          /([\s\S]*?)(?:\s*\b(?:expected\s+(?:program\s+)?)?output\s*:)$/i
+        );
+        if (trailingOutputMatch) {
+          const cleanBefore = trailingOutputMatch[1].trim();
+          if (cleanBefore) {
+            segments.push({ type: "text", text: cleanBefore });
+          }
+          pendingOutputLabel = true;
+        } else {
+          segments.push({ type: "text", text: precedingText });
+        }
+      }
+    }
+
+    const lang = (match[1] || "").trim().toLowerCase();
+    const codeBody = (match[2] || "").replace(/^\n+|\n+$/g, "");
+    const isCpp =
+      !pendingOutputLabel &&
+      (lang === "cpp" ||
+        lang === "c++" ||
+        lang === "c" ||
+        (!lang &&
+          /(?:#include\s*<|int\s+main\s*\(|std::|cout\s*<<)/.test(codeBody)));
+
+    segments.push({
+      type: "code_block",
+      block: {
+        kind: isCpp ? "cpp" : "output",
+        code: codeBody,
+      },
+    });
+
+    pendingOutputLabel = false;
+    lastIndex = fenceRegex.lastIndex;
+  }
+
+  const trailingText = rawPara.slice(lastIndex).trim();
+  if (trailingText) {
+    segments.push({ type: "text", text: trailingText });
+  }
+
+  return segments.length ? segments : [{ type: "text", text: rawPara }];
+}
+
+/**
+ * Converts Markdown-style **bold**, *italic*, and `inline code` in seeded MongoDB text
+ * into clean React elements without raw asterisks or backticks.
+ */
+function renderFormattedText(rawText) {
+  if (typeof rawText !== "string" || !rawText) return rawText;
+
+  const tokenRegex = /(\*\*[^*\n]+\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|`[^`\n]+`)/g;
+  const parts = rawText.split(tokenRegex);
+
+  return parts.map((part, idx) => {
+    if (!part) return null;
+
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-[#0F172A] dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+
+    if (
+      part.startsWith("*") &&
+      part.endsWith("*") &&
+      !part.startsWith("**") &&
+      part.length > 2
+    ) {
+      return (
+        <em key={idx} className="italic text-[#0F172A] dark:text-slate-100">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#2563EB] dark:bg-slate-800 dark:text-blue-300"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function loadYouTubeIframeAPI() {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Window unavailable"));
+  }
+  if (window.YT && window.YT.Player) {
+    return Promise.resolve(window.YT);
+  }
+  if (ytApiLoadPromise) {
+    return ytApiLoadPromise;
+  }
+
+  ytApiLoadPromise = new Promise((resolve, reject) => {
+    if (!document.querySelector('link[href="[https://www.youtube.com](https://www.youtube.com)"]')) {
+      const preconnectYt = document.createElement("link");
+      preconnectYt.rel = "preconnect";
+      preconnectYt.href = "[https://www.youtube.com](https://www.youtube.com)";
+      document.head.appendChild(preconnectYt);
+
+      const preconnectImg = document.createElement("link");
+      preconnectImg.rel = "preconnect";
+      preconnectImg.href = "[https://i.ytimg.com](https://i.ytimg.com)";
+      document.head.appendChild(preconnectImg);
+    }
+
+    const existingScript = document.querySelector(
+      'script[src="[https://www.youtube.com/iframe_api](https://www.youtube.com/iframe_api)"]'
+    );
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === "function") prevReady();
+      if (window.YT && window.YT.Player) {
+        resolve(window.YT);
+      }
+    };
+
+    if (!existingScript) {
+      const tag = document.createElement("script");
+      tag.src = "[https://www.youtube.com/iframe_api](https://www.youtube.com/iframe_api)";
+      tag.async = true;
+      tag.onerror = () => {
+        ytApiLoadPromise = null;
+        reject(new Error("YouTube API blocked"));
+      };
+      document.head.appendChild(tag);
+    }
+
+    setTimeout(() => {
+      if (window.YT && window.YT.Player) {
+        resolve(window.YT);
+      } else {
+        ytApiLoadPromise = null;
+        reject(new Error("YouTube API load timeout"));
+      }
+    }, 4500);
+  });
+
+  return ytApiLoadPromise;
+}
+
+if (typeof window !== "undefined") {
+  loadYouTubeIframeAPI().catch(() => {});
+}
+
+function VideoLectureView({
+  chapterIndex,
+  chapterTitle,
+  videoInfo,
+  videoWatched,
+  onVideoCredited,
+  canAdvance,
+  nextButtonLabel,
+  onNextClick,
+}) {
+  const [useFallbackIframe, setUseFallbackIframe] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [skipNotice, setSkipNotice] = useState(false);
+
+  const playerHostRef = useRef(null);
+  const playerInstanceRef = useRef(null);
+  const watchedBucketsRef = useRef(new Set());
+  const lastMediaTimeRef = useRef(null);
+  const creditedRef = useRef(videoWatched);
+
+  useEffect(() => {
+    creditedRef.current = videoWatched;
+    if (videoWatched) {
+      setSkipNotice(false);
+    }
+  }, [videoWatched]);
+
+  useEffect(() => {
+    watchedBucketsRef.current = new Set();
+    lastMediaTimeRef.current = null;
+    setIsPlaying(false);
+    setSkipNotice(false);
+    setUseFallbackIframe(false);
+  }, [chapterIndex, videoInfo.videoId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initPlayer() {
+      try {
+        const YT = await loadYouTubeIframeAPI();
+        if (cancelled || !playerHostRef.current) return;
+
+        if (playerInstanceRef.current?.destroy) {
+          try {
+            playerInstanceRef.current.destroy();
+          } catch {
+            // Ignore cleanup error
+          }
+        }
+
+        playerHostRef.current.innerHTML = "";
+        const mountNode = document.createElement("div");
+        mountNode.style.width = "100%";
+        mountNode.style.height = "100%";
+        playerHostRef.current.appendChild(mountNode);
+
+        playerInstanceRef.current = new YT.Player(mountNode, {
+          videoId: videoInfo.videoId,
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            start: videoInfo.startSeconds || 0,
+          },
+          events: {
+            onStateChange: (event) => {
+              if (cancelled) return;
+              const playing = event.data === YT.PlayerState.PLAYING;
+              setIsPlaying(playing);
+
+              if (playing && playerInstanceRef.current?.getCurrentTime) {
+                lastMediaTimeRef.current = Number(
+                  playerInstanceRef.current.getCurrentTime() || 0
+                );
+              } else {
+                lastMediaTimeRef.current = null;
+              }
+            },
+            onError: () => {
+              if (!cancelled) {
+                setUseFallbackIframe(true);
+                setIsPlaying(false);
+              }
+            },
+          },
+        });
+      } catch {
+        if (!cancelled) {
+          setUseFallbackIframe(true);
+        }
+      }
+    }
+
+    initPlayer();
+
+    return () => {
+      cancelled = true;
+      setIsPlaying(false);
+      lastMediaTimeRef.current = null;
+      if (playerInstanceRef.current?.destroy) {
+        try {
+          playerInstanceRef.current.destroy();
+        } catch {
+          // Ignore cleanup error
+        }
+        playerInstanceRef.current = null;
+      }
+      if (playerHostRef.current) {
+        playerHostRef.current.innerHTML = "";
+      }
+    };
+  }, [videoInfo.videoId, videoInfo.startSeconds]);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+
+    const pollInterval = setInterval(() => {
+      const player = playerInstanceRef.current;
+      if (!player || typeof player.getCurrentTime !== "function") return;
+
+      const totalVideoDuration = Number(player.getDuration?.() || 0);
+      if (totalVideoDuration <= 0) return;
+
+      const segStart = Math.max(0, Number(videoInfo.startSeconds || 0));
+      const segEnd =
+        videoInfo.endSeconds && videoInfo.endSeconds > segStart
+          ? Math.min(totalVideoDuration, Number(videoInfo.endSeconds))
+          : totalVideoDuration;
+      const segDuration = Math.max(1, Math.floor(segEnd - segStart));
+
+      const currentMedia = Number(player.getCurrentTime() || 0);
+      const prevMedia = lastMediaTimeRef.current;
+
+      if (prevMedia !== null) {
+        const delta = currentMedia - prevMedia;
+
+        if (delta > 0 && delta <= MAX_CONTINUOUS_DELTA_SECONDS) {
+          const fromSec = Math.max(Math.floor(segStart), Math.floor(prevMedia));
+          const toSec = Math.min(Math.floor(segEnd), Math.floor(currentMedia));
+          for (let sec = fromSec; sec <= toSec; sec += 1) {
+            watchedBucketsRef.current.add(sec);
+          }
+          if (skipNotice) setSkipNotice(false);
+        } else if (delta > MAX_CONTINUOUS_DELTA_SECONDS) {
+          if (!creditedRef.current) {
+            setSkipNotice(true);
+          }
+        }
+      }
+
+      lastMediaTimeRef.current = currentMedia;
+
+      const uniqueWatchedSeconds = watchedBucketsRef.current.size;
+      const pct = Math.min(
+        100,
+        Math.floor((uniqueWatchedSeconds / segDuration) * 100)
+      );
+
+      if (!creditedRef.current && pct >= REQUIRED_VIDEO_WATCH_PERCENT) {
+        creditedRef.current = true;
+        setSkipNotice(false);
+        onVideoCredited();
+      }
+    }, 500);
+
+    return () => clearInterval(pollInterval);
+  }, [
+    isPlaying,
+    videoInfo.startSeconds,
+    videoInfo.endSeconds,
+    skipNotice,
+    onVideoCredited,
+  ]);
+
+  const fallbackEmbedSrc = `[https://www.youtube.com/embed/$](https://www.youtube.com/embed/$){videoInfo.videoId}?rel=0${
+    videoInfo.startSeconds > 0 ? `&start=${videoInfo.startSeconds}` : ""
+  }`;
+
+  return (
+    <div className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-5 py-4 dark:border-slate-800">
+        <div>
+          <span className="rounded bg-[#EFF6FF] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:bg-blue-950/60 dark:text-blue-400">
+            Chapter {chapterIndex} Video Lecture
+          </span>
+          <h2 className="mt-1.5 text-base font-bold text-[#0F172A] sm:text-lg dark:text-white">
+            {videoInfo.title || chapterTitle}
+          </h2>
+        </div>
+
+        {videoWatched && (
+          <button
+            type="button"
+            disabled={!canAdvance}
+            onClick={onNextClick}
+            className="rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {nextButtonLabel}
+          </button>
+        )}
+      </div>
+
+      {skipNotice && !videoWatched && (
+        <div className="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+          Skipped parts do not count. Rewind and watch the missed section to unlock the next lesson.
+        </div>
+      )}
+
+      <div className="aspect-video w-full bg-black">
+        {useFallbackIframe ? (
+          <iframe
+            title={videoInfo.title}
+            src={fallbackEmbedSrc}
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <div ref={playerHostRef} className="h-full w-full" />
+        )}
+      </div>
+
+      <div className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3 text-xs text-[#475569] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+        {videoWatched
+          ? "Video lecture completed. Click Next Lesson above to continue through the reading sub-lessons."
+          : "Watch this video lecture to automatically unlock the reading sub-lessons for this chapter."}
+      </div>
+    </div>
+  );
 }
 
 function CodeOrOutputCard({ block, index, onOpenInWorkspace }) {
@@ -41,7 +585,11 @@ function CodeOrOutputCard({ block, index, onOpenInWorkspace }) {
     <div className="overflow-hidden rounded-md border border-slate-800 bg-slate-950">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3.5 py-2">
         <span className="font-mono text-[11px] font-semibold text-slate-300">
-          {isRunnableCpp ? `C++ Example ${index + 1}` : "Expected Program Output"}
+          {isRunnableCpp
+            ? typeof index === "number"
+              ? `C++ Example ${index + 1}`
+              : "C++ Code Example"
+            : "Expected Program Output"}
         </span>
 
         <div className="flex items-center gap-2">
@@ -80,17 +628,28 @@ export default function StudyPage({
   onAskAboutTopic,
   onOpenInWorkspace,
 }) {
-  const [activeChapterIndex, setActiveChapterIndex] = useState(
-    selectedChapter?.chapter_index || null
-  );
-  const [studyData, setStudyData] = useState(null);
-  const [activeLessonIndex, setActiveLessonIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const initialChapterIdx = selectedChapter?.chapter_index || null;
+  const initialCachedData = token
+    ? STUDY_OVERVIEW_CACHE.get(getOverviewCacheKey(token, initialChapterIdx)) ||
+      null
+    : null;
+
+  const [activeChapterIndex, setActiveChapterIndex] =
+    useState(initialChapterIdx);
+  const [studyData, setStudyData] = useState(initialCachedData);
+  const [activeSyllabusIndex, setActiveSyllabusIndex] = useState(() => {
+    if (!initialCachedData?.has_unlocked_chapter) return 0;
+    if (!initialCachedData.video_watched) return 0;
+    const firstIncomplete = (initialCachedData.lessons || []).findIndex(
+      (l) => !l.is_completed
+    );
+    return firstIncomplete >= 0 ? firstIncomplete + 1 : 0;
+  });
+  const [loading, setLoading] = useState(!initialCachedData);
   const [markingLesson, setMarkingLesson] = useState(false);
   const [error, setError] = useState("");
-  const [gateNotification, setGateNotification] = useState("");
+  const [completionBanner, setCompletionBanner] = useState("");
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const lessonBottomRef = useRef(null);
   const tokenRef = useRef(token);
@@ -104,53 +663,31 @@ export default function StudyPage({
   }, []);
 
   useEffect(() => {
-    if (selectedChapter?.chapter_index) {
-      setActiveChapterIndex(selectedChapter.chapter_index);
+    const incomingIdx = selectedChapter?.chapter_index || null;
+    if (incomingIdx && incomingIdx !== activeChapterIndex) {
+      setActiveChapterIndex(incomingIdx);
     }
-  }, [selectedChapter]);
-
-  // Cancel backend timer on browser refresh/close OR when leaving StudyPage without Ask-CRAFT handoff
-  useEffect(() => {
-    const handleUnload = () => {
-      try {
-        sessionStorage.removeItem(ASK_HANDOFF_FLAG_KEY);
-      } catch {
-        // Ignore
-      }
-      cancelStudySession(tokenRef.current);
-    };
-
-    window.addEventListener("beforeunload", handleUnload);
-    return () => {
-      window.removeEventListener("beforeunload", handleUnload);
-      let inAskHandoff = false;
-      try {
-        inAskHandoff = sessionStorage.getItem(ASK_HANDOFF_FLAG_KEY) === "1";
-      } catch {
-        inAskHandoff = false;
-      }
-      if (!inAskHandoff) {
-        cancelStudySession(tokenRef.current);
-      }
-    };
-  }, []);
+  }, [selectedChapter?.chapter_index, activeChapterIndex]);
 
   useEffect(() => {
     let mounted = true;
-    async function loadStudyOverview() {
-      if (!token) return;
+    if (!token) return;
+
+    const cacheKey = getOverviewCacheKey(token, activeChapterIndex);
+    const cached = STUDY_OVERVIEW_CACHE.get(cacheKey);
+
+    if (cached) {
+      setStudyData(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
-      setError("");
-      setGateNotification("");
+    }
 
-      try {
-        sessionStorage.removeItem(ASK_HANDOFF_FLAG_KEY);
-      } catch {
-        // Ignore
-      }
+    setError("");
+    setCompletionBanner("");
 
-      try {
-        const data = await fetchStudyOverview(token, activeChapterIndex);
+    fetchStudyOverviewDeduplicated(token, activeChapterIndex)
+      .then((data) => {
         if (!mounted) return;
         setStudyData(data);
 
@@ -158,64 +695,123 @@ export default function StudyPage({
           if (!activeChapterIndex && data.chapter_index) {
             setActiveChapterIndex(data.chapter_index);
           }
-          const firstIncompleteIdx = (data.lessons || []).findIndex(
-            (l) => !l.is_completed
-          );
-          setActiveLessonIndex(firstIncompleteIdx >= 0 ? firstIncompleteIdx : 0);
+
+          if (!cached) {
+            if (!data.video_watched) {
+              setActiveSyllabusIndex(0);
+            } else {
+              const firstIncompleteTheoryIdx = (data.lessons || []).findIndex(
+                (l) => !l.is_completed
+              );
+              setActiveSyllabusIndex(
+                firstIncompleteTheoryIdx >= 0 ? firstIncompleteTheoryIdx + 1 : 0
+              );
+            }
+          }
         }
-      } catch (err) {
-        if (mounted) {
+      })
+      .catch((err) => {
+        if (mounted && !cached) {
           setError(err.message);
           setStudyData(null);
         }
-      } finally {
+      })
+      .finally(() => {
         if (mounted) setLoading(false);
-      }
-    }
+      });
 
-    loadStudyOverview();
     return () => {
       mounted = false;
     };
   }, [token, activeChapterIndex]);
 
-  const currentLesson = useMemo(() => {
-    if (!studyData?.lessons?.length) return null;
-    return studyData.lessons[activeLessonIndex] || studyData.lessons[0];
-  }, [studyData, activeLessonIndex]);
+  const chapterVideoInfo = useMemo(() => {
+    if (!studyData?.chapter_index) return null;
+    return getChapterVideo(studyData.chapter_index, studyData.chapter_title);
+  }, [studyData?.chapter_index, studyData?.chapter_title]);
 
-  // Sequential lesson unlock boundary: only completed lessons + current active lesson are accessible
-  const maxUnlockedLessonIndex = useMemo(() => {
-    if (!studyData?.lessons?.length) return 0;
-    const firstIncomplete = studyData.lessons.findIndex((l) => !l.is_completed);
-    return firstIncomplete === -1 ? studyData.lessons.length - 1 : firstIncomplete;
-  }, [studyData]);
+  const syllabusItems = useMemo(() => {
+    if (!studyData?.has_unlocked_chapter) return [];
 
-  // Initialize elapsedSeconds from live backend timer & continue ticking every second
+    const items = [
+      {
+        type: "video",
+        id: "chapter_video",
+        itemNumber: 1,
+        title: `Video Lecture: ${
+          chapterVideoInfo?.title || studyData.chapter_title
+        }`,
+        subtitle: "Video Lecture",
+        is_completed: Boolean(studyData.video_watched),
+      },
+    ];
+
+    (studyData.lessons || []).forEach((lesson, idx) => {
+      const resolvedTitle =
+        lesson.title || lesson.lesson_title || `Sub-Lesson ${idx + 1}`;
+      items.push({
+        type: "theory",
+        id: lesson.lesson_id,
+        itemNumber: idx + 2,
+        title: resolvedTitle,
+        subtitle: `~${lesson.estimated_minutes || 4} min read`,
+        is_completed: Boolean(lesson.is_completed),
+        lesson: {
+          ...lesson,
+          title: resolvedTitle,
+        },
+      });
+    });
+
+    return items;
+  }, [studyData, chapterVideoInfo]);
+
+  const activeItem = useMemo(() => {
+    if (!syllabusItems.length) return null;
+    return syllabusItems[activeSyllabusIndex] || syllabusItems[0];
+  }, [syllabusItems, activeSyllabusIndex]);
+
+  const currentTheoryLesson =
+    activeItem?.type === "theory" ? activeItem.lesson : null;
+
+  const sectionReferenceMap = useMemo(() => {
+    if (!currentTheoryLesson) return [];
+    return mapReferencesToSections(
+      currentTheoryLesson.sections || [],
+      currentTheoryLesson.references || []
+    );
+  }, [currentTheoryLesson]);
+
+  const maxUnlockedSyllabusIndex = useMemo(() => {
+    if (!syllabusItems.length) return 0;
+    const firstIncomplete = syllabusItems.findIndex((item) => !item.is_completed);
+    return firstIncomplete === -1 ? syllabusItems.length - 1 : firstIncomplete;
+  }, [syllabusItems]);
+
+  const completedSyllabusCount = useMemo(
+    () => syllabusItems.filter((item) => item.is_completed).length,
+    [syllabusItems]
+  );
+
+  const totalSyllabusItems = syllabusItems.length;
+
+  const progressPercent = useMemo(() => {
+    if (!totalSyllabusItems) return 0;
+    return completedSyllabusCount >= totalSyllabusItems
+      ? 100
+      : Math.round((completedSyllabusCount / totalSyllabusItems) * 100);
+  }, [completedSyllabusCount, totalSyllabusItems]);
+
+  const isChapterComplete =
+    totalSyllabusItems > 0 && completedSyllabusCount >= totalSyllabusItems;
+
   useEffect(() => {
-    if (!currentLesson) return;
-
-    const backendElapsed = Number(currentLesson.server_elapsed_seconds || 0);
-    setElapsedSeconds(backendElapsed);
     setHasScrolledToBottom(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [activeItem?.id, activeItem?.is_completed]);
 
-    if (currentLesson.is_completed) return;
-
-    const timer = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [
-    currentLesson?.lesson_id,
-    currentLesson?.is_completed,
-    currentLesson?.server_elapsed_seconds,
-  ]);
-
-  // Detect when student scrolls to the bottom of the active lesson
   useEffect(() => {
-    if (!currentLesson || currentLesson.is_completed) return;
+    if (!currentTheoryLesson || currentTheoryLesson.is_completed) return;
 
     const checkScrollCompletion = () => {
       if (!lessonBottomRef.current) return;
@@ -225,20 +821,75 @@ export default function StudyPage({
       }
     };
 
-    checkScrollCompletion();
+    const initialTimer = setTimeout(checkScrollCompletion, 150);
     window.addEventListener("scroll", checkScrollCompletion, { passive: true });
     window.addEventListener("resize", checkScrollCompletion);
 
     return () => {
+      clearTimeout(initialTimer);
       window.removeEventListener("scroll", checkScrollCompletion);
       window.removeEventListener("resize", checkScrollCompletion);
     };
-  }, [currentLesson]);
+  }, [currentTheoryLesson]);
+
+  const handleChapterVideoCredited = useCallback(async () => {
+    if (!studyData?.chapter_index || !tokenRef.current) return;
+    const chIdx = studyData.chapter_index;
+    const totalLessonsCount = studyData.lessons?.length || 0;
+    const completedLessonsCount = studyData.completed_count || 0;
+    const allDoneNow = completedLessonsCount >= totalLessonsCount;
+
+    const applyVideoUpdate = (prev) => {
+      if (!prev || prev.chapter_index !== chIdx) return prev;
+      const totalItems = 1 + (prev.lessons?.length || 0);
+      const doneItems = 1 + (prev.completed_count || 0);
+      const nextProgress =
+        totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 100;
+
+      return {
+        ...prev,
+        video_watched: true,
+        study_progress: nextProgress,
+        study_gate_passed: nextProgress === 100,
+      };
+    };
+
+    setStudyData(applyVideoUpdate);
+    updateCachedOverview(tokenRef.current, chIdx, applyVideoUpdate);
+
+    if (allDoneNow) {
+      setCompletionBanner(
+        "Chapter Completed! You can now practice in the C++ Workspace or take the Chapter Assessment."
+      );
+    }
+
+    try {
+      const res = await markChapterVideoWatched(tokenRef.current, chIdx);
+      if (res?.study_progress !== undefined) {
+        const applyServerSync = (prev) =>
+          prev && prev.chapter_index === chIdx
+            ? {
+                ...prev,
+                video_watched: true,
+                study_progress: res.study_progress,
+                study_gate_passed: Boolean(res.study_gate_passed),
+              }
+            : prev;
+        setStudyData(applyServerSync);
+        updateCachedOverview(tokenRef.current, chIdx, applyServerSync);
+      }
+    } catch {
+      // Complete-lesson also persists video_watched if needed
+    }
+  }, [
+    studyData?.chapter_index,
+    studyData?.lessons?.length,
+    studyData?.completed_count,
+  ]);
 
   const unlockedChapters = studyData?.unlocked_chapters || [];
-  const totalLessons = studyData?.lessons?.length || 0;
-  const isLastLessonInChapter =
-    totalLessons > 0 && activeLessonIndex >= totalLessons - 1;
+  const isLastSyllabusItem =
+    totalSyllabusItems > 0 && activeSyllabusIndex >= totalSyllabusItems - 1;
 
   const nextUnlockedChapter = useMemo(() => {
     if (!studyData?.chapter_index) return null;
@@ -249,56 +900,43 @@ export default function StudyPage({
     );
   }, [unlockedChapters, studyData?.chapter_index]);
 
-  const minRequiredSeconds = currentLesson?.min_read_seconds || 60;
-  const remainingSeconds = Math.max(0, minRequiredSeconds - elapsedSeconds);
   const canMarkAsRead =
-    Boolean(currentLesson) &&
-    !currentLesson.is_completed &&
-    hasScrolledToBottom &&
-    remainingSeconds === 0;
+    Boolean(currentTheoryLesson) &&
+    !currentTheoryLesson.is_completed &&
+    hasScrolledToBottom;
 
-  const canAdvanceBottomButton = useMemo(() => {
-    if (!currentLesson || !currentLesson.is_completed) return false;
-    if (!isLastLessonInChapter) return true;
-    // On the last lesson of a chapter (Ch 1..16), enable moving to Ch N+1 or Assessment
-    return (studyData?.chapter_index || 17) < 17;
-  }, [currentLesson, isLastLessonInChapter, studyData?.chapter_index]);
+  const canAdvanceNext = useMemo(() => {
+    if (!activeItem || !activeItem.is_completed) return false;
+    if (!isLastSyllabusItem) return true;
+    return isChapterComplete && (studyData?.chapter_index || 17) < 17;
+  }, [activeItem, isLastSyllabusItem, isChapterComplete, studyData?.chapter_index]);
 
-  const bottomNextButtonLabel = useMemo(() => {
-    if (!currentLesson) return "Next Lesson →";
-    if (!currentLesson.is_completed) {
-      return "Mark as Read to Unlock Next →";
-    }
-    if (!isLastLessonInChapter) {
+  const nextActionLabel = useMemo(() => {
+    if (!isLastSyllabusItem) {
       return "Next Lesson →";
     }
     const chIdx = studyData?.chapter_index || 1;
     if (chIdx >= 17) {
-      return "All 17 Chapters Studied ✓";
+      return "All 17 Chapters Completed ✓";
     }
     if (nextUnlockedChapter) {
-      return `Next Chapter (Ch ${chIdx + 1}: Lesson 1) →`;
+      return `Next Chapter (Ch ${chIdx + 1}) →`;
     }
-    return `Pass Ch ${chIdx} Assessment for Ch ${chIdx + 1} →`;
-  }, [
-    currentLesson,
-    isLastLessonInChapter,
-    studyData?.chapter_index,
-    nextUnlockedChapter,
-  ]);
+    return `Proceed to Ch ${chIdx} Assessment →`;
+  }, [isLastSyllabusItem, studyData?.chapter_index, nextUnlockedChapter]);
 
-  const handleBottomNextClick = () => {
-    if (!canAdvanceBottomButton) return;
+  const handleNextLessonOrChapterClick = () => {
+    if (!canAdvanceNext) return;
 
-    if (!isLastLessonInChapter) {
-      setActiveLessonIndex((prev) => Math.min(totalLessons - 1, prev + 1));
+    if (!isLastSyllabusItem) {
+      setActiveSyllabusIndex((prev) =>
+        Math.min(totalSyllabusItems - 1, prev + 1)
+      );
       return;
     }
 
-    // Last lesson of the current chapter is completed
     if (nextUnlockedChapter) {
-      cancelStudySession(token);
-      setActiveLessonIndex(0);
+      setActiveSyllabusIndex(0);
       setActiveChapterIndex(nextUnlockedChapter.chapter_index);
       if (onSelectChapter) {
         onSelectChapter(nextUnlockedChapter);
@@ -311,7 +949,7 @@ export default function StudyPage({
   const handleChapterSwitch = (e) => {
     const nextIdx = Number(e.target.value);
     if (!nextIdx) return;
-    cancelStudySession(token);
+    setActiveSyllabusIndex(0);
     setActiveChapterIndex(nextIdx);
     const matched = unlockedChapters.find((c) => c.chapter_index === nextIdx);
     if (matched && onSelectChapter) {
@@ -320,80 +958,64 @@ export default function StudyPage({
   };
 
   const handleAskCraftAboutLesson = () => {
-    if (!currentLesson || !onAskAboutTopic) return;
-
-    if (!currentLesson.is_completed) {
-      try {
-        sessionStorage.setItem(ASK_HANDOFF_FLAG_KEY, "1");
-      } catch {
-        // Ignore
-      }
-
-      // While on Ask CRAFT, backend timer keeps running.
-      // If user navigates from Ask CRAFT to Dashboard/Curriculum/Workspace/Assessments, cancel & reset timer.
-      const handleLeaveAskCraftGuard = (event) => {
-        const clickable = event.target?.closest?.("button, a");
-        if (!clickable) return;
-        const label = (clickable.textContent || "").trim().toLowerCase();
-        if (OTHER_NAV_LABELS.has(label)) {
-          try {
-            sessionStorage.removeItem(ASK_HANDOFF_FLAG_KEY);
-          } catch {
-            // Ignore
-          }
-          cancelStudySession(tokenRef.current);
-          document.removeEventListener("click", handleLeaveAskCraftGuard, true);
-        } else if (label === "study") {
-          document.removeEventListener("click", handleLeaveAskCraftGuard, true);
-        }
-      };
-
-      document.removeEventListener("click", handleLeaveAskCraftGuard, true);
-      document.addEventListener("click", handleLeaveAskCraftGuard, true);
-    }
-
+    if (!currentTheoryLesson || !onAskAboutTopic) return;
     onAskAboutTopic(
-      `Explain ${currentLesson.title} in C++ with a clear example.`
+      `Explain ${currentTheoryLesson.title} in C++ with a clear example.`
     );
   };
 
   const handleMarkAsRead = async () => {
-    if (!studyData || !currentLesson || !canMarkAsRead || markingLesson) return;
+    if (
+      !studyData ||
+      !currentTheoryLesson ||
+      !canMarkAsRead ||
+      markingLesson
+    )
+      return;
 
     setMarkingLesson(true);
     setError("");
-    setGateNotification("");
+    setCompletionBanner("");
 
     try {
       const updated = await completeStudyLesson(
         token,
         studyData.chapter_index,
-        currentLesson.lesson_id,
-        elapsedSeconds
+        currentTheoryLesson.lesson_id,
+        0,
+        Boolean(studyData.video_watched)
       );
 
       const completedSet = new Set(updated.completed_lessons || []);
-      const updatedLessons = studyData.lessons.map((lesson) => ({
-        ...lesson,
-        is_completed: completedSet.has(lesson.lesson_id),
-        server_elapsed_seconds: 0,
-      }));
+      const videoDone = Boolean(updated.video_watched || studyData.video_watched);
 
-      setStudyData((prev) => ({
-        ...prev,
-        study_progress: updated.study_progress,
-        study_gate_passed: updated.study_gate_passed,
-        completed_count: updated.completed_count,
-        completed_lessons: updated.completed_lessons,
-        lessons: updatedLessons,
-      }));
+      const applyLessonUpdate = (prev) => {
+        if (!prev) return prev;
+        const updatedLessons = prev.lessons.map((lesson) => ({
+          ...lesson,
+          is_completed: completedSet.has(lesson.lesson_id),
+        }));
+        const chapterAllDone =
+          videoDone && completedSet.size >= updatedLessons.length;
 
-      if (updated.study_gate_passed) {
-        setGateNotification(
-          "100% Study-Gate Complete! You can now proceed to the Chapter Assessment or C++ Workspace."
+        return {
+          ...prev,
+          video_watched: videoDone,
+          study_progress: updated.study_progress,
+          study_gate_passed: chapterAllDone,
+          completed_count: updated.completed_count,
+          completed_lessons: updated.completed_lessons,
+          lessons: updatedLessons,
+        };
+      };
+
+      setStudyData(applyLessonUpdate);
+      updateCachedOverview(token, studyData.chapter_index, applyLessonUpdate);
+
+      if (videoDone && completedSet.size >= studyData.lessons.length) {
+        setCompletionBanner(
+          "Chapter Completed! You can now practice in the C++ Workspace or take the Chapter Assessment."
         );
-      } else if (activeLessonIndex < updatedLessons.length - 1) {
-        setActiveLessonIndex(activeLessonIndex + 1);
       }
     } catch (err) {
       setError(err.message);
@@ -439,11 +1061,11 @@ export default function StudyPage({
     );
   }
 
-  const isCodeFirst = (currentLesson?.explanation_style || "").includes("code");
+  const isCodeFirst = (currentTheoryLesson?.explanation_style || "").includes("code");
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      {/* Top Study Progress Header */}
+      {/* Top Chapter Progress Header */}
       {studyData?.has_unlocked_chapter && (
         <section className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -454,16 +1076,19 @@ export default function StudyPage({
                     ? "Object-Oriented Programming"
                     : "Programming Fundamentals"}
                 </span>
+                {studyData.adaptive_tier && (
+                  <span className="rounded bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#475569] dark:bg-slate-800 dark:text-slate-300">
+                    {studyData.adaptive_tier} Tier
+                  </span>
+                )}
                 <span
                   className={`rounded px-2.5 py-0.5 text-[11px] font-semibold ${
-                    studyData.study_gate_passed
+                    isChapterComplete
                       ? "bg-emerald-50 text-[#16A34A] dark:bg-emerald-950/50 dark:text-emerald-400"
                       : "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400"
                   }`}
                 >
-                  {studyData.study_gate_passed
-                    ? "Study-Gate Passed (100%)"
-                    : "Study-Gate In Progress"}
+                  {isChapterComplete ? "Chapter Completed" : "In Progress"}
                 </span>
               </div>
 
@@ -496,31 +1121,30 @@ export default function StudyPage({
             )}
           </div>
 
-          {/* Study-Gate Progress Meter */}
+          {/* Chapter Progress Bar */}
           <div className="mt-5 border-t border-[#E2E8F0] pt-4 dark:border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[#0F172A] dark:text-slate-200">
-                Chapter Study-Gate Progress: {studyData.completed_count} of{" "}
-                {studyData.total_lessons} Lessons Completed
+                Chapter Progress: {completedSyllabusCount} of {totalSyllabusItems} Lessons Completed
               </span>
               <span className="font-mono font-bold text-[#2563EB] dark:text-blue-400">
-                {studyData.study_progress}%
+                {progressPercent}%
               </span>
             </div>
 
             <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-slate-800">
               <div
                 className={`h-full transition-all duration-300 ${
-                  studyData.study_gate_passed ? "bg-[#16A34A]" : "bg-[#2563EB]"
+                  isChapterComplete ? "bg-[#16A34A]" : "bg-[#2563EB]"
                 }`}
-                style={{ width: `${studyData.study_progress}%` }}
+                style={{ width: `${progressPercent}%` }}
               />
             </div>
 
-            {studyData.study_gate_passed ? (
+            {isChapterComplete ? (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50/80 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
                 <p className="text-xs font-semibold text-[#16A34A] dark:text-emerald-400">
-                  100% Study-Gate Unlocked! Practice in the C++ Workspace or take the Chapter Assessment.
+                  Chapter video and all reading lessons completed! Practice in the C++ Workspace or take the Chapter Assessment.
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
                   {onNavigate && (
@@ -546,7 +1170,7 @@ export default function StudyPage({
             ) : (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400">
                 <span>
-                  Read each lesson sequentially and mark as read to unlock the next lesson and Assessment Gate.
+                  Complete the video lecture first, then read each sub-lesson sequentially to unlock the next lesson.
                 </span>
                 {onNavigate && (
                   <button
@@ -569,38 +1193,39 @@ export default function StudyPage({
         </div>
       )}
 
-      {gateNotification && (
+      {completionBanner && (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-[#16A34A] dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-          {gateNotification}
+          {completionBanner}
         </div>
       )}
 
-      {/* Main Two-Column Study Workspace */}
-      {studyData?.has_unlocked_chapter && currentLesson && (
+      {/* Main Two-Column Udemy-Style Study Workspace */}
+      {studyData?.has_unlocked_chapter && activeItem && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Sidebar: Sequential Structured Lessons */}
+          {/* Left Sidebar: Video Lecture + Sequential Theory Sub-Lessons */}
           <aside className="lg:col-span-4">
             <div className="rounded-md border border-[#E2E8F0] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 dark:border-slate-800">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
-                  Chapter Syllabus ({studyData.total_lessons} Lessons)
+                  Chapter Syllabus ({totalSyllabusItems} Lessons)
                 </h2>
                 <span className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                  {studyData.completed_count}/{studyData.total_lessons} Read
+                  {completedSyllabusCount}/{totalSyllabusItems} Done
                 </span>
               </div>
 
               <div className="mt-3 space-y-2">
-                {studyData.lessons.map((lesson, idx) => {
-                  const isSelected = idx === activeLessonIndex;
-                  const isLockedAhead = idx > maxUnlockedLessonIndex;
+                {syllabusItems.map((item, idx) => {
+                  const isSelected = idx === activeSyllabusIndex;
+                  const isLockedAhead =
+                    idx > maxUnlockedSyllabusIndex && !item.is_completed;
 
                   return (
                     <button
-                      key={lesson.lesson_id}
+                      key={item.id}
                       type="button"
                       disabled={isLockedAhead}
-                      onClick={() => !isLockedAhead && setActiveLessonIndex(idx)}
+                      onClick={() => !isLockedAhead && setActiveSyllabusIndex(idx)}
                       className={`flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors ${
                         isLockedAhead
                           ? "cursor-not-allowed border-transparent bg-[#F8FAFC]/60 opacity-60 dark:bg-slate-950/40"
@@ -611,7 +1236,7 @@ export default function StudyPage({
                     >
                       <span
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                          lesson.is_completed
+                          item.is_completed
                             ? "bg-[#16A34A] text-white"
                             : isLockedAhead
                             ? "border border-[#CBD5E1] bg-slate-100 text-[#94A3B8] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600"
@@ -620,7 +1245,7 @@ export default function StudyPage({
                             : "border border-[#CBD5E1] bg-white text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
                         }`}
                       >
-                        {lesson.is_completed ? "✓" : isLockedAhead ? "🔒" : lesson.lesson_number}
+                        {item.is_completed ? "✓" : isLockedAhead ? "🔒" : item.itemNumber}
                       </span>
 
                       <div className="min-w-0 flex-1">
@@ -631,11 +1256,11 @@ export default function StudyPage({
                               : "text-[#0F172A] dark:text-slate-200"
                           }`}
                         >
-                          {lesson.title}
+                          {item.title}
                         </p>
                         <p className="mt-1 text-[10px] text-[#64748B] dark:text-slate-400">
-                          ~{lesson.estimated_minutes} min read
-                          {lesson.is_completed
+                          {item.subtitle}
+                          {item.is_completed
                             ? " • Completed"
                             : isLockedAhead
                             ? " • Complete previous lesson first"
@@ -649,201 +1274,251 @@ export default function StudyPage({
             </div>
           </aside>
 
-          {/* Right Main Panel: Personalized Lesson Reader */}
+          {/* Right Main Panel: Either Video Lesson OR Theory Sub-Lesson */}
           <article className="lg:col-span-8">
-            <div className="rounded-md border border-[#E2E8F0] bg-white p-6 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
-              {/* Top Lesson Header: Title + Ask CRAFT + Mark as Read */}
-              <div className="flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-4 dark:border-slate-800">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                      <span>
-                        Lesson {currentLesson.lesson_number} of {studyData.total_lessons}
-                      </span>
-                      <span>•</span>
-                      <span>~{currentLesson.estimated_minutes} min read</span>
-                      <span>•</span>
-                      <span className="capitalize text-[#2563EB] dark:text-blue-400">
-                        {(currentLesson.explanation_style || "step_by_step").replace(/_/g, " ")} •{" "}
-                        {(currentLesson.learning_pace || "moderate").replace(/_/g, " ")} pace
-                      </span>
+            {activeItem.type === "video" && chapterVideoInfo ? (
+              <VideoLectureView
+                chapterIndex={studyData.chapter_index}
+                chapterTitle={studyData.chapter_title}
+                videoInfo={chapterVideoInfo}
+                videoWatched={Boolean(studyData.video_watched)}
+                onVideoCredited={handleChapterVideoCredited}
+                canAdvance={canAdvanceNext}
+                nextButtonLabel={nextActionLabel}
+                onNextClick={handleNextLessonOrChapterClick}
+              />
+            ) : (
+              currentTheoryLesson && (
+                <div className="rounded-md border border-[#E2E8F0] bg-white p-6 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+                  {/* Top Theory Lesson Header */}
+                  <div className="flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-4 dark:border-slate-800">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                          <span>
+                            Lesson {activeItem.itemNumber} of {totalSyllabusItems}
+                          </span>
+                          <span>•</span>
+                          <span>~{currentTheoryLesson.estimated_minutes || 4} min read</span>
+                          <span>•</span>
+                          <span className="capitalize text-[#2563EB] dark:text-blue-400">
+                            {(currentTheoryLesson.explanation_style || "step_by_step").replace(
+                              /_/g,
+                              " "
+                            )}{" "}
+                            •{" "}
+                            {(currentTheoryLesson.learning_pace || "moderate").replace(
+                              /_/g,
+                              " "
+                            )}{" "}
+                            pace
+                          </span>
+                        </div>
+                        <h2 className="mt-1.5 text-lg font-bold text-[#0F172A] sm:text-xl dark:text-white">
+                          {currentTheoryLesson.title}
+                        </h2>
+                      </div>
+
+                      {/* Top-Right Controls: Ask CRAFT + Mark as Read (converts directly into Next Lesson) */}
+                      <div className="flex shrink-0 flex-col items-start sm:items-end">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {onAskAboutTopic && (
+                            <button
+                              type="button"
+                              onClick={handleAskCraftAboutLesson}
+                              className="rounded-md border border-[#2563EB]/40 bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-400 dark:hover:bg-blue-950"
+                            >
+                              Ask CRAFT About This Lesson
+                            </button>
+                          )}
+
+                          {currentTheoryLesson.is_completed ? (
+                            <button
+                              type="button"
+                              disabled={!canAdvanceNext}
+                              onClick={handleNextLessonOrChapterClick}
+                              className={`rounded-md px-4 py-2 text-xs font-semibold text-white transition-colors ${
+                                canAdvanceNext && isLastSyllabusItem
+                                  ? "bg-[#16A34A] hover:bg-emerald-700"
+                                  : "bg-[#2563EB] hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
+                              }`}
+                            >
+                              {nextActionLabel}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!canMarkAsRead || markingLesson}
+                              onClick={handleMarkAsRead}
+                              className={`rounded-md px-4 py-2 text-xs font-semibold text-white transition-colors ${
+                                canMarkAsRead
+                                  ? "bg-[#2563EB] hover:bg-[#1D4ED8]"
+                                  : "cursor-not-allowed bg-slate-400 dark:bg-slate-700 dark:text-slate-400"
+                              }`}
+                            >
+                              {markingLesson ? "Saving..." : "Mark as Read"}
+                            </button>
+                          )}
+                        </div>
+
+                        {!currentTheoryLesson.is_completed && !canMarkAsRead && (
+                          <span className="mt-1.5 text-[11px] font-medium text-[#64748B] dark:text-slate-400">
+                            Scroll to bottom of lesson to unlock
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <h2 className="mt-1.5 text-lg font-bold text-[#0F172A] sm:text-xl dark:text-white">
-                      {currentLesson.title}
-                    </h2>
                   </div>
 
-                  {/* Top-Right Controls: Ask CRAFT + Mark as Read */}
-                  <div className="flex shrink-0 flex-col items-start sm:items-end">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {onAskAboutTopic && (
-                        <button
-                          type="button"
-                          onClick={handleAskCraftAboutLesson}
-                          className="rounded-md border border-[#2563EB]/40 bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-400 dark:hover:bg-blue-950"
-                        >
-                          Ask CRAFT About This Lesson
-                        </button>
-                      )}
-
-                      {currentLesson.is_completed ? (
-                        <span className="rounded-md bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-[#16A34A] dark:bg-emerald-950/50 dark:text-emerald-400">
-                          ✓ Marked as Read
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={!canMarkAsRead || markingLesson}
-                          onClick={handleMarkAsRead}
-                          className={`rounded-md px-4 py-2 text-xs font-semibold text-white transition-colors ${
-                            canMarkAsRead
-                              ? "bg-[#2563EB] hover:bg-[#1D4ED8]"
-                              : "cursor-not-allowed bg-slate-400 dark:bg-slate-700 dark:text-slate-400"
-                          }`}
-                        >
-                          {markingLesson ? "Saving..." : "Mark as Read"}
-                        </button>
-                      )}
+                  {/* Adaptive Intro Banner */}
+                  {currentTheoryLesson.adaptive_intro && (
+                    <div className="mt-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs text-[#475569] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+                      {renderFormattedText(currentTheoryLesson.adaptive_intro)}
                     </div>
+                  )}
 
-                    {!currentLesson.is_completed && !canMarkAsRead && (
-                      <span className="mt-1.5 font-mono text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                        {remainingSeconds > 0 && !hasScrolledToBottom
-                          ? `Scroll to end & read (${formatMinutesSeconds(remainingSeconds)} left)`
-                          : remainingSeconds > 0
-                          ? `Reading time remaining: ${formatMinutesSeconds(remainingSeconds)}`
-                          : "Scroll to bottom of lesson to unlock"}
-                      </span>
-                    )}
+                  {/* Code-First Ordering */}
+                  {isCodeFirst && currentTheoryLesson.code_examples?.length > 0 && (
+                    <div className="mt-6 space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
+                        C++ Code Implementation
+                      </h3>
+                      {currentTheoryLesson.code_examples.map((blk, cIdx) => (
+                        <CodeOrOutputCard
+                          key={cIdx}
+                          block={blk}
+                          index={cIdx}
+                          onOpenInWorkspace={onOpenInWorkspace}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Section 1: Structured Concept Explanation with Inline Topic References & Embedded Code Cards */}
+                  <div className="mt-6 space-y-5">
+                    {currentTheoryLesson.sections?.map((sec, sIdx) => {
+                      const matchedRefs = sectionReferenceMap[sIdx] || [];
+                      const paragraphs = sec.paragraphs || [];
+
+                      const renderInlineRefLinks = () =>
+                        matchedRefs.length > 0 ? (
+                          <span className="ml-1.5 inline text-xs font-medium text-[#64748B] dark:text-slate-400">
+                            For more details:{" "}
+                            {matchedRefs.map((ref, rIdx) => (
+                              <React.Fragment key={rIdx}>
+                                {rIdx > 0 && ", "}
+                                <a
+                                  href={ref.source_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-[#2563EB] underline decoration-[#2563EB]/40 underline-offset-2 hover:text-[#1D4ED8] dark:text-blue-400"
+                                >
+                                  {ref.topicName} &rarr;
+                                </a>
+                              </React.Fragment>
+                            ))}
+                          </span>
+                        ) : null;
+
+                      return (
+                        <div key={sIdx} className="space-y-3">
+                          <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
+                            {sIdx + 1}. {renderFormattedText(sec.heading)}
+                          </h3>
+
+                          {paragraphs.map((para, pIdx) => {
+                            const isLastPara = pIdx === paragraphs.length - 1;
+                            const segments = parseParagraphSegments(para);
+                            const lastTextSegIdx = segments.reduce(
+                              (acc, seg, idx) => (seg.type === "text" ? idx : acc),
+                              -1
+                            );
+
+                            return (
+                              <React.Fragment key={pIdx}>
+                                {segments.map((seg, segIdx) => {
+                                  if (seg.type === "code_block") {
+                                    return (
+                                      <div key={segIdx} className="my-2">
+                                        <CodeOrOutputCard
+                                          block={seg.block}
+                                          onOpenInWorkspace={onOpenInWorkspace}
+                                        />
+                                      </div>
+                                    );
+                                  }
+
+                                  const attachRefHere =
+                                    isLastPara && segIdx === lastTextSegIdx;
+
+                                  return (
+                                    <p
+                                      key={segIdx}
+                                      className="text-sm leading-relaxed text-[#0F172A] dark:text-slate-200"
+                                    >
+                                      {renderFormattedText(seg.text)}
+                                      {attachRefHere && renderInlineRefLinks()}
+                                    </p>
+                                  );
+                                })}
+
+                                {isLastPara &&
+                                  lastTextSegIdx === -1 &&
+                                  matchedRefs.length > 0 && (
+                                    <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+                                      {renderInlineRefLinks()}
+                                    </p>
+                                  )}
+                              </React.Fragment>
+                            );
+                          })}
+
+                          {paragraphs.length === 0 && matchedRefs.length > 0 && (
+                            <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+                              {renderInlineRefLinks()}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
+
+                  {/* Section 2: C++ Code Examples & Program Outputs */}
+                  {!isCodeFirst && currentTheoryLesson.code_examples?.length > 0 && (
+                    <div className="mt-6 space-y-3 border-t border-[#E2E8F0] pt-5 dark:border-slate-800">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
+                        C++ Code Examples &amp; Outputs
+                      </h3>
+                      {currentTheoryLesson.code_examples.map((blk, cIdx) => (
+                        <CodeOrOutputCard
+                          key={cIdx}
+                          block={blk}
+                          index={cIdx}
+                          onOpenInWorkspace={onOpenInWorkspace}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Section 3: Key Rules & Takeaways Box */}
+                  {currentTheoryLesson.key_takeaways?.length > 0 && (
+                    <div className="mt-6 rounded-md border border-[#2563EB]/30 bg-[#EFF6FF]/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
+                        Key Rules &amp; Takeaways
+                      </h3>
+                      <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#0F172A] dark:text-slate-200">
+                        {currentTheoryLesson.key_takeaways.map((rule, rIdx) => (
+                          <li key={rIdx}>{renderFormattedText(rule)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Invisible Scroll-to-Bottom Sentinel */}
+                  <div ref={lessonBottomRef} className="h-2 w-full" aria-hidden="true" />
                 </div>
-              </div>
-
-              {/* Adaptive Personalization Banner */}
-              {currentLesson.adaptive_intro && (
-                <div className="mt-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs text-[#475569] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
-                  {currentLesson.adaptive_intro}
-                </div>
-              )}
-
-              {/* Code-First Ordering */}
-              {isCodeFirst && currentLesson.code_examples?.length > 0 && (
-                <div className="mt-6 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
-                    C++ Code Implementation
-                  </h3>
-                  {currentLesson.code_examples.map((blk, cIdx) => (
-                    <CodeOrOutputCard
-                      key={cIdx}
-                      block={blk}
-                      index={cIdx}
-                      onOpenInWorkspace={onOpenInWorkspace}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Section 1: Structured Concept Explanation */}
-              <div className="mt-6 space-y-5">
-                {currentLesson.sections?.map((sec, sIdx) => (
-                  <div key={sIdx} className="space-y-2.5">
-                    <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
-                      {sIdx + 1}. {sec.heading}
-                    </h3>
-                    {sec.paragraphs?.map((para, pIdx) => (
-                      <p
-                        key={pIdx}
-                        className="text-sm leading-relaxed text-[#0F172A] dark:text-slate-200"
-                      >
-                        {para}
-                      </p>
-                    ))}
-                  </div>
-                ))}
-              </div>
-
-              {/* Section 2: C++ Code Examples & Program Outputs */}
-              {!isCodeFirst && currentLesson.code_examples?.length > 0 && (
-                <div className="mt-6 space-y-3 border-t border-[#E2E8F0] pt-5 dark:border-slate-800">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
-                    C++ Code Examples &amp; Outputs
-                  </h3>
-                  {currentLesson.code_examples.map((blk, cIdx) => (
-                    <CodeOrOutputCard
-                      key={cIdx}
-                      block={blk}
-                      index={cIdx}
-                      onOpenInWorkspace={onOpenInWorkspace}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Section 3: Key Rules & Takeaways Box */}
-              {currentLesson.key_takeaways?.length > 0 && (
-                <div className="mt-6 rounded-md border border-[#2563EB]/30 bg-[#EFF6FF]/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
-                    Key Rules &amp; Takeaways
-                  </h3>
-                  <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#0F172A] dark:text-slate-200">
-                    {currentLesson.key_takeaways.map((rule, rIdx) => (
-                      <li key={rIdx}>{rule}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Official LearnCpp References */}
-              {currentLesson.references?.length > 0 && (
-                <div className="mt-6 border-t border-[#E2E8F0] pt-4 dark:border-slate-800">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                    Verified Syllabus References
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {currentLesson.references.map((ref, idx) => (
-                      <a
-                        key={idx}
-                        href={ref.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#2563EB] hover:border-[#2563EB] dark:border-slate-800 dark:bg-slate-950 dark:text-blue-400"
-                      >
-                        <span>{ref.title}</span>
-                        <span>&rarr;</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Bottom Scroll Sentinel + Gated Previous/Next Lesson & Next Chapter Navigation */}
-              <div
-                ref={lessonBottomRef}
-                className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-5 dark:border-slate-800"
-              >
-                <button
-                  type="button"
-                  disabled={activeLessonIndex === 0}
-                  onClick={() => setActiveLessonIndex((prev) => Math.max(0, prev - 1))}
-                  className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#2563EB] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-slate-900"
-                >
-                  &larr; Previous Lesson
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canAdvanceBottomButton}
-                  onClick={handleBottomNextClick}
-                  className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
-                    canAdvanceBottomButton && isLastLessonInChapter
-                      ? "bg-[#16A34A] text-white hover:bg-emerald-700"
-                      : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#2563EB] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-slate-900"
-                  }`}
-                >
-                  {bottomNextButtonLabel}
-                </button>
-              </div>
-            </div>
+              )
+            )}
           </article>
         </div>
       )}

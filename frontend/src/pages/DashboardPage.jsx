@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { fetchDashboardOverview } from "../api/dashboardApi";
 
+const LEVEL_BADGE_STYLES = {
+  beginner:
+    "border-emerald-200 bg-emerald-50 text-[#16A34A] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-400",
+  intermediate:
+    "border-blue-200 bg-[#EFF6FF] text-[#2563EB] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-400",
+  advanced:
+    "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800/70 dark:bg-purple-950/50 dark:text-purple-300",
+};
+
 export default function DashboardPage({
   token,
   onSelectChapter,
@@ -18,9 +27,12 @@ export default function DashboardPage({
 
   useEffect(() => {
     let mounted = true;
-    async function loadDashboard() {
+
+    async function loadDashboard(silent = false) {
       if (!token) return;
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setError("");
       try {
         const data = await fetchDashboardOverview(token);
@@ -28,19 +40,35 @@ export default function DashboardPage({
           setDashboard(data);
         }
       } catch (err) {
-        if (mounted) {
+        if (mounted && !silent) {
           setError(err.message);
         }
       } finally {
-        if (mounted) {
+        if (mounted && !silent) {
           setLoading(false);
         }
       }
     }
 
-    loadDashboard();
+    loadDashboard(false);
+
+    const handleFocusRefresh = () => {
+      loadDashboard(true);
+    };
+
+    const handleVisibilityRefresh = () => {
+      if (document.visibilityState === "visible") {
+        loadDashboard(true);
+      }
+    };
+
+    window.addEventListener("focus", handleFocusRefresh);
+    document.addEventListener("visibilitychange", handleVisibilityRefresh);
+
     return () => {
       mounted = false;
+      window.removeEventListener("focus", handleFocusRefresh);
+      document.removeEventListener("visibilitychange", handleVisibilityRefresh);
     };
   }, [token]);
 
@@ -72,6 +100,15 @@ export default function DashboardPage({
     }
   };
 
+  const handleOpenWorkspace = (chapter) => {
+    if (chapter && onSelectChapter) {
+      onSelectChapter(chapter);
+    }
+    if (onNavigate) {
+      onNavigate("workspace");
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -89,11 +126,29 @@ export default function DashboardPage({
   const pfCompleted = dashboard?.pf_completed ?? 0;
   const oopCompleted = dashboard?.oop_completed ?? 0;
   const learnerState = dashboard?.learner_state || {
-    learning_pace: "Guided Slow",
+    inferred_level: "beginner",
+    level_label: "Beginner",
+    tier_summary:
+      "Guided step-by-step lessons, everyday analogies, line-by-line dry runs, and direct Socratic hints.",
+    learning_pace: "Guided Step-by-Step",
     explanation_style: "Analogy and Dry-Run",
-    hint_scaffolding: "High Scaffolding",
-    question_cognitive_depth: "Level 1 - Foundational",
+    hint_scaffolding: "High (Line-Level Hints)",
+    question_cognitive_depth: "Tier 1 — Foundational",
+    adaptation_reason:
+      "Calibrated to Beginner tier from your profile — automatically adapts after 3 consecutive workspace passes or failures.",
   };
+
+  const diagnosticInsights = dashboard?.diagnostic_insights || {
+    total_workspace_runs: 0,
+    passed_runs: 0,
+    accuracy_percentage: null,
+    recurring_error_tags: [],
+  };
+
+  const levelKey = (learnerState.inferred_level || "beginner").toLowerCase();
+  const levelBadgeClass =
+    LEVEL_BADGE_STYLES[levelKey] || LEVEL_BADGE_STYLES.beginner;
+  const weakTags = diagnosticInsights.recurring_error_tags || [];
 
   const pfWidth = Math.round((pfCompleted / 9) * 100);
   const oopWidth = Math.round((oopCompleted / 8) * 100);
@@ -107,15 +162,26 @@ export default function DashboardPage({
         </div>
       )}
 
-      {/* Top Row: Quick Ask CRAFT (Without RAG Guarded badge) */}
+      {/* Top Row: Quick Ask CRAFT */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <h1 className="text-base font-bold text-[#0F172A] dark:text-white">
-            Quick Ask CRAFT
-          </h1>
-          <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
-            Ask any C++ Programming Fundamentals or OOP question to launch a syllabus-grounded session.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-base font-bold text-[#0F172A] dark:text-white">
+              Quick Ask CRAFT
+            </h1>
+            <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+              Ask any C++ Programming Fundamentals or OOP question — answers automatically adapt to your{" "}
+              <span className="font-semibold text-[#0F172A] dark:text-slate-200">
+                {learnerState.level_label}
+              </span>{" "}
+              profile.
+            </p>
+          </div>
+          <span
+            className={`rounded border px-2.5 py-1 text-[11px] font-semibold ${levelBadgeClass}`}
+          >
+            {learnerState.level_label} Tier Active
+          </span>
         </div>
 
         <form
@@ -157,7 +223,8 @@ export default function DashboardPage({
                 Unlock Chapter 1 to Start Learning
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-300">
-                Open the Curriculum Roadmap to unlock Chapter 1 (Variables and data types) and begin your personalized C++ lessons.
+                Open the Curriculum Roadmap to unlock Chapter 1 (Variables and data types) and begin your personalized{" "}
+                {learnerState.level_label}-level C++ lessons.
               </p>
 
               <div className="mt-6">
@@ -205,9 +272,16 @@ export default function DashboardPage({
                   <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
                     Continue Learning
                   </span>
-                  <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {activeChapter.track_label}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${levelBadgeClass}`}
+                    >
+                      {learnerState.level_label} Mode
+                    </span>
+                    <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {activeChapter.track_label}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -240,12 +314,32 @@ export default function DashboardPage({
                 {/* Personalized Focus Recommendation Box */}
                 <div className="mt-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-950">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                    Personalized Focus Recommendation
+                    Personalized Focus Recommendation ({learnerState.level_label})
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#0F172A] dark:text-slate-200">
                     {activeChapter.focus_recommendation}
                   </p>
                 </div>
+
+                {/* Weak-Topic Diagnostic Alert (if AssessmentAgent detected recurring errors) */}
+                {weakTags.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/25">
+                    <div className="text-xs text-amber-900 dark:text-amber-300">
+                      <span className="font-bold">Remedial Focus Detected:</span>{" "}
+                      {weakTags
+                        .slice(0, 2)
+                        .map((t) => `${t.tag.replace(/_/g, " ")} (${t.count}x)`)
+                        .join(", ")}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenWorkspace(activeChapter)}
+                      className="rounded border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/60"
+                    >
+                      Practice Remedial Drill
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Bottom CTA Row */}
@@ -285,9 +379,13 @@ export default function DashboardPage({
                         ? "Continue Lesson"
                         : "Start Lesson"}
                     </button>
-                    <span className="text-xs text-[#475569] dark:text-slate-400">
-                      Reach 100% study completion to unlock the chapter assessment.
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenWorkspace(activeChapter)}
+                      className="rounded-md border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500"
+                    >
+                      Practice in Workspace
+                    </button>
                   </>
                 )}
               </div>
@@ -295,7 +393,7 @@ export default function DashboardPage({
           ) : null}
         </section>
 
-        {/* Right: Adaptive Learner State */}
+        {/* Right: Adaptive Learner State (3-Tier Live Model) */}
         <section className="rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -303,16 +401,32 @@ export default function DashboardPage({
                 Adaptive Learner State
               </h2>
               <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
-                Updated automatically from your study and coding signals
+                3-tier closed-loop personalization model
               </p>
             </div>
-            <span className="shrink-0 rounded border border-[#2563EB]/30 bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-400">
-              Live Model
+            <span
+              className={`shrink-0 rounded border px-2.5 py-1 text-[11px] font-bold ${levelBadgeClass}`}
+            >
+              {learnerState.level_label}
             </span>
           </div>
 
-          <div className="mt-4 space-y-2.5">
-            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+          {/* Tier Strategy Summary */}
+          <p className="mt-3 text-xs leading-relaxed text-[#475569] dark:text-slate-300">
+            {learnerState.tier_summary}
+          </p>
+
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-950">
+              <span className="text-[#475569] dark:text-slate-400">
+                Active Tier
+              </span>
+              <span className="font-bold text-[#0F172A] dark:text-white">
+                {learnerState.level_label} ({learnerState.question_cognitive_depth})
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-950">
               <span className="text-[#475569] dark:text-slate-400">
                 Learning Pace
               </span>
@@ -321,7 +435,7 @@ export default function DashboardPage({
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-950">
               <span className="text-[#475569] dark:text-slate-400">
                 Explanation Style
               </span>
@@ -330,23 +444,20 @@ export default function DashboardPage({
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-950">
               <span className="text-[#475569] dark:text-slate-400">
-                Hint Scaffolding
+                Socratic Hint Scaffolding
               </span>
               <span className="font-semibold text-[#0F172A] dark:text-white">
                 {learnerState.hint_scaffolding}
               </span>
             </div>
+          </div>
 
-            <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
-              <span className="text-[#475569] dark:text-slate-400">
-                Question Cognitive Depth
-              </span>
-              <span className="font-semibold text-[#0F172A] dark:text-white">
-                {learnerState.question_cognitive_depth}
-              </span>
-            </div>
+          {/* Live Auto-Adaptation Log */}
+          <div className="mt-3 rounded-md border border-[#2563EB]/20 bg-[#EFF6FF]/60 p-3 text-[11px] leading-relaxed text-[#1E3A8A] dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300">
+            <span className="font-bold">Adaptation Status: </span>
+            {learnerState.adaptation_reason}
           </div>
         </section>
       </div>
@@ -450,6 +561,19 @@ export default function DashboardPage({
                 />
               </div>
             </div>
+
+            {diagnosticInsights.total_workspace_runs > 0 && (
+              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#475569] dark:text-slate-400">
+                    Workspace Execution Accuracy
+                  </span>
+                  <span className="font-mono font-bold text-[#0F172A] dark:text-white">
+                    {diagnosticInsights.passed_runs}/{diagnosticInsights.total_workspace_runs} ({diagnosticInsights.accuracy_percentage}%)
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </div>

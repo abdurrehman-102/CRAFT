@@ -10,6 +10,98 @@ body {
   color: #0f172a;
 }
 
+html.dark,
+.dark body {
+  background-color: #09090b;
+  color: #e4e4e7;
+}
+
+/* Eye-Friendly Matte Black & Desaturated Accent Palette for Dark Mode */
+.dark {
+  color-scheme: dark;
+
+  /* Neutral Dark Surfaces (eliminates harsh pure-black glare) */
+  --color-slate-950: #09090b;
+  --color-slate-900: #111114;
+  --color-slate-800: #1c1c21;
+  --color-slate-700: #2a2a32;
+  --color-slate-600: #3f3f4a;
+  --color-slate-500: #71717a;
+  --color-slate-400: #a1a1aa;
+  --color-slate-300: #d4d4d8;
+  --color-slate-200: #e4e4e7;
+  --color-slate-100: #f4f4f5;
+
+  /* Muted Steel Blue (replaces piercing neon blue) */
+  --color-blue-300: #93b4e2;
+  --color-blue-400: #7ba2d9;
+  --color-blue-500: #5782c1;
+  --color-blue-600: #3b6cb7;
+  --color-blue-700: #315b9c;
+  --color-blue-800: #243b61;
+  --color-blue-900: #192842;
+  --color-blue-950: #111927;
+
+  /* Muted Sage Green (replaces harsh emerald glow) */
+  --color-emerald-400: #6bc497;
+  --color-emerald-500: #4ca378;
+  --color-emerald-600: #3b8761;
+  --color-emerald-700: #2f6e4f;
+  --color-emerald-800: #1f4734;
+  --color-emerald-900: #163325;
+  --color-emerald-950: #0f2119;
+
+  /* Warm Muted Amber & Soft Coral Red */
+  --color-amber-300: #e0ba79;
+  --color-amber-400: #d4a657;
+  --color-amber-900: #3d2e14;
+  --color-amber-950: #241b0c;
+
+  --color-red-400: #df7c7c;
+  --color-red-500: #c95d5d;
+  --color-red-900: #3d1818;
+  --color-red-950: #240f0f;
+}
+
+/* Soften pure white text & hardcoded bright hex buttons/badges in Dark Mode */
+.dark .dark\:text-white {
+  color: #e4e4e7;
+}
+
+.dark .bg-\[\#2563EB\] {
+  background-color: #3b6cb7;
+}
+
+.dark .hover\:bg-\[\#1D4ED8\]:hover {
+  background-color: #315b9c;
+}
+
+.dark .text-\[\#2563EB\] {
+  color: #7ba2d9;
+}
+
+.dark .border-\[\#2563EB\] {
+  border-color: #4a78bd;
+}
+
+.dark .bg-\[\#16A34A\] {
+  background-color: #3b8761;
+}
+
+.dark .hover\:bg-emerald-700:hover {
+  background-color: #2f6e4f;
+}
+
+.dark .text-\[\#16A34A\] {
+  color: #6bc497;
+}
+
+/* Tone down any decorative glowing blur blobs in Dark Mode */
+.dark .blur-3xl,
+.dark .blur-2xl {
+  opacity: 0.25;
+}
+
 /* 3D Layered Code Card Stage */
 .craft-3d-stage {
   perspective: 1100px;
@@ -48,6 +140,7 @@ body {
     transform: translateZ(44px) translateY(-5px);
   }
 }
+
 /* Fix browser saved-password autofill background in Light & Dark modes */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
@@ -59,16 +152,12 @@ input:-webkit-autofill:active {
   transition: background-color 5000s ease-in-out 0s;
 }
 
-.dark {
-  color-scheme: dark;
-}
-
 .dark input:-webkit-autofill,
 .dark input:-webkit-autofill:hover,
 .dark input:-webkit-autofill:focus,
 .dark input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
-  -webkit-text-fill-color: #ffffff !important;
-  caret-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #111114 inset !important;
+  -webkit-text-fill-color: #e4e4e7 !important;
+  caret-color: #e4e4e7;
   transition: background-color 5000s ease-in-out 0s;
 }

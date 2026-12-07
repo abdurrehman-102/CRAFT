@@ -7,6 +7,10 @@ from typing import Any, AsyncGenerator
 from bson import ObjectId
 from dotenv import load_dotenv
 import httpx
+from app.agents.assessment_agent import assessment_agent
+from app.agents.critic_agent import critic_agent
+from app.agents.generator_agent import generator_agent
+from app.agents.planner_agent import planner_agent
 from app.database import progress_collection
 from app.services.rag_engine import CHAPTER_TOPIC_MAP, rag_engine
 
@@ -14,8 +18,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(dotenv_path=BACKEND_DIR / ".env")
 
 GROQ_API_BASE = "https://api.groq.com/openai/v1"
-GROQ_CHAT_URL = f"{GROQ_API_BASE}/chat/completions"
-GROQ_MODELS_URL = f"{GROQ_API_BASE}/models"
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 
 PREFERRED_GROQ_MODELS = [
     "llama-3.3-70b-versatile",
@@ -117,12 +121,19 @@ def _strip_br_tags(text: str) -> str:
 
 
 class AskCraftMultiAgentService:
+    """
+    Ask CRAFT Streaming Multi-Agent Orchestrator:
+    Routes every student message through `planner_agent` first, retrieves syllabus
+    grounding via ChromaDB RAG, and dispatches streaming generation to the routed
+    specialized agent (`generator_agent`, `assessment_agent`, or `critic_agent`).
+    """
+
     def __init__(self) -> None:
         self._resolved_model: str | None = None
 
     def _get_api_key(self) -> str:
         load_dotenv(dotenv_path=BACKEND_DIR / ".env", override=True)
-        return (os.getenv("GROQ_API_KEY") or "").strip()
+        return (os.getenv("GROQ_API_KEY") or "").strip().strip('"').strip("'")
 
     async def _resolve_active_groq_model(
         self, api_key: str, force_refresh: bool = False
@@ -130,7 +141,7 @@ class AskCraftMultiAgentService:
         if self._resolved_model and not force_refresh:
             return self._resolved_model
 
-        configured = (os.getenv("GROQ_MODEL") or "").strip()
+        configured = (os.getenv("GROQ_MODEL") or "").strip().strip('"').strip("'")
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.get(
@@ -530,131 +541,6 @@ class AskCraftMultiAgentService:
 
         return heuristic_english
 
-    def plan_query(
-        self,
-        original_query: str,
-        normalized_english_query: str,
-        session_language: str,
-        learner_state: dict[str, Any],
-        chat_history: list[dict[str, Any]],
-    ) -> dict[str, Any]:
-        lowered_orig = (original_query or "").lower()
-        lowered_norm = (normalized_english_query or "").lower()
-
-        is_quiz_req = self._is_quiz_request(original_query)
-        is_learning_help = self._is_learning_help_request(original_query)
-        is_quiz_ans = (
-            False
-            if is_learning_help
-            else self._is_answering_prior_quiz(original_query, chat_history)
-        )
-        is_more_examples = self._is_more_examples_request(original_query)
-
-        from_definition_to_detail = bool(
-            is_learning_help
-            or re.search(
-                r"\b(defination|definition|basic|zero|shuru|step\s*by\s*step|detail|details|tafseel|smjh\s*nahi|samajh\s*nahi)\b",
-                lowered_orig,
-            )
-        )
-
-        if is_quiz_ans:
-            intent = "quiz_evaluation"
-            structure_hint = (
-                "IMPORTANT: The student is replying with their answer to the exact question you asked in your "
-                "immediately preceding message. Do NOT start a new unrelated lecture.\n"
-                "1. **Direct Answer Check:** Look at the exact question you asked in your last message, check the "
-                "student's answer, and state clearly whether their answer is **Correct**, **Partially Correct**, or **Incorrect**, "
-                "explaining the exact reason in 2-3 clear sentences.\n"
-                "2. **Quick Clarification (if needed):** If they missed something, show the exact trace or output.\n"
-                "3. **Next Practice Question:** Ask ONE new follow-up practice question on the same topic "
-                "(alternate between a 4-option MCQ and a short conceptual/code-output question) and wait for their reply."
-            )
-        elif is_quiz_req:
-            intent = "interactive_quiz"
-            structure_hint = (
-                "Ask the student ONE clear, engaging practice question on the current topic so they can test their understanding. "
-                "You can ask either a 4-option MCQ (A, B, C, D) OR a short conceptual / code-output question. "
-                "Do NOT reveal the answer yet — invite the student to reply with their answer."
-            )
-        elif is_learning_help:
-            intent = "beginner_supportive_explanation"
-            structure_hint = (
-                "IMPORTANT: The student is saying they want to learn C++/programming from the beginning or do not know it yet. "
-                "Do NOT pick a random narrow example like 'multiplying a number by 2', do NOT mark anything as 'Incorrect', "
-                "and do NOT ask an unsolicited quiz or MCQ.\n"
-                "1. **Warm Welcome & Clear Roadmap:** Briefly outline the beginner learning sequence (1. Basic Program Structure & `std::cout`, 2. Variables & Data Types, 3. Input with `std::cin`, 4. Conditions & Loops, 5. Functions).\n"
-                "2. **Step 1 — Your First C++ Program:** Show a clean, classic 'Hello, World!' C++17 program (`#include <iostream>`, `int main()`, `std::cout`) with its console output.\n"
-                "3. **Line-by-Line Beginner Breakdown:** Explain each of the 4-5 lines in simple, jargon-free language.\n"
-                "4. **Friendly Next Step:** Ask which step they want to explore next (e.g., Variables or Input/Output)."
-            )
-        elif is_more_examples:
-            intent = "additional_examples"
-            structure_hint = (
-                "Start directly with Example 1 (do NOT write an introductory list describing your formatting).\n"
-                "Provide **2 completely fresh, practical C++17 examples** on the current topic with two different real-world scenarios.\n"
-                "For EACH of the 2 examples, include:\n"
-                "- **Real-World Scenario & Goal** (2-3 crisp sentences)\n"
-                "- **Compilable C++17 Code**\n"
-                "- **Sample Run Output** (ONLY ONE output block for one normal input — never repeat the same output block twice)\n"
-                "- **Edge Cases Table** (a Markdown table with 2-3 borderline/edge inputs, expected output, and why it behaves that way)\n"
-                "- **Line-by-Line Dry-Run Table** (clean Markdown table tracing execution)"
-            )
-        elif any(w in lowered_norm for w in ["difference", "compare", "vs", "versus"]):
-            intent = "concept_comparison"
-            structure_hint = (
-                "1. Start with a crystal-clear basic definition of both concepts.\n"
-                "2. Provide a clean Markdown comparison table.\n"
-                "3. Write a fresh, original compilable C++17 example showing both in action, followed by ONE Sample Run Output.\n"
-                "4. Include an **Edge Cases Table** showing borderline inputs and expected behavior.\n"
-                "5. Highlight key rules and common beginner mistakes."
-            )
-        else:
-            intent = "comprehensive_lecture"
-            structure_hint = (
-                "Build the explanation progressively from basic definition to full practical depth:\n"
-                "1. **Basic Definition & Real-World Analogy:** Start with a crystal-clear, easy-to-grasp definition and everyday analogy.\n"
-                "2. **Step-by-Step Mechanics:** Explain how it works internally in C++.\n"
-                "3. **Fresh Original C++17 Example:** Write a NEW, practical, compilable C++17 program, followed by ONE Sample Run Output.\n"
-                "4. **Edge Cases Table:** Provide a Markdown table testing 2-3 borderline/edge inputs (such as boundary values, zero, or negative inputs) and their expected outputs.\n"
-                "5. **Line-by-Line Dry-Run Table:** Trace every line of your code in a clean Markdown table.\n"
-                "6. **Common Mistakes & Key Rules:** List 2-3 practical pitfalls to avoid."
-            )
-
-        if session_language == "Roman Urdu":
-            lang_directive = (
-                "CRITICAL LANGUAGE REQUIREMENT: Even if earlier turns in chat history were in English, "
-                "you MUST write this ENTIRE response (headings, explanations, analogies, table descriptions, "
-                "and edge-case remarks) in natural, fluent **Roman Urdu** (Urdu written in English letters). "
-                "Keep only C++ code and syntax in English."
-            )
-        else:
-            lang_directive = (
-                "CRITICAL LANGUAGE REQUIREMENT: Write the entire explanation in clear, well-structured **English**."
-            )
-
-        adaptation_notes = [lang_directive]
-        if not (is_quiz_req or is_quiz_ans):
-            adaptation_notes.append(
-                "Do NOT include an unsolicited quiz, MCQ, or practice question at the end of this response."
-            )
-        if from_definition_to_detail:
-            adaptation_notes.append(
-                "PROGRESSIVE DETAIL MODE: Start with an unmistakably clear textbook-grade definition first, "
-                "and then unpack every detail step by step."
-            )
-        elif str(learner_state.get("learning_pace", "moderate")).lower() == "guided_slow":
-            adaptation_notes.append(
-                "Explain every C++ keyword, operator, and step patiently for a beginner."
-            )
-
-        return {
-            "intent": intent,
-            "is_quiz_turn": is_quiz_req or is_quiz_ans,
-            "structure_hint": structure_hint,
-            "adaptation_directive": " ".join(adaptation_notes),
-        }
-
     @staticmethod
     def _map_topics_to_chapters(topic_slugs: list[str]) -> list[int]:
         matched_chapters: list[int] = []
@@ -688,63 +574,6 @@ class AskCraftMultiAgentService:
             ),
         }
 
-    def _build_generator_prompts(
-        self,
-        original_query: str,
-        plan: dict[str, Any],
-        chunks: list[dict[str, Any]],
-        chat_history: list[dict[str, Any]],
-        session_language: str,
-    ) -> list[dict[str, str]]:
-        context_blocks = []
-        for i, ch in enumerate(chunks[:5], start=1):
-            context_blocks.append(
-                f"[Syllabus Reference {i}: {ch.get('title', 'Curriculum')}]\n"
-                f"{ch.get('content', '')}"
-            )
-        grounded_context = "\n\n---\n\n".join(context_blocks)
-
-        extra_quiz_rule = ""
-        if plan.get("intent") not in ("quiz_evaluation", "beginner_supportive_explanation"):
-            extra_quiz_rule = (
-                "3. **Include Edge Cases:** Include a clean Markdown **Edge Cases** table testing 2-3 boundary "
-                "or tricky inputs (e.g., exact threshold values, zero, negative numbers) and their expected results.\n"
-            )
-
-        system_prompt = (
-            "You are CRAFT's AI programming tutor, grounded in the verified curriculum rules below.\n\n"
-            "STRICT OUTPUT & FORMATTING RULES:\n"
-            "1. **No Meta-Announcements:** NEVER mention internal formatting instructions such as 'cpp block', "
-            "'output block', 'Markdown table', or 'pedagogical layout' in your reply, and NEVER begin with a "
-            "checklist describing how your answer is structured. Jump directly into the teaching content.\n"
-            "2. **Single Output Per Program:** For each C++ program (fenced with ```cpp), provide ONLY ONE "
-            "sample console output (fenced with ```output). NEVER duplicate or repeat the same output block twice.\n"
-            f"{extra_quiz_rule}"
-            "4. **Clean Markdown Tables Only:** Use standard pipe syntax (`| Col 1 | Col 2 |` and `| --- | --- |`). "
-            "NEVER use raw HTML tags like `<br>` or `<b>`.\n"
-            "5. Never fabricate external URLs.\n"
-            f"6. **Structure:** {plan['structure_hint']}\n"
-            f"7. **Language & Depth:** {plan['adaptation_directive']}\n\n"
-            f"RETRIEVED SYLLABUS CONTEXT:\n{grounded_context}"
-        )
-
-        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
-        recent_turns = chat_history[-4:]
-        for idx, turn in enumerate(recent_turns):
-            role = turn.get("role")
-            content = _strip_br_tags((turn.get("content") or "").strip())
-            if role in ("user", "assistant") and content:
-                is_latest_turn = idx == len(recent_turns) - 1
-                limit = 3600 if is_latest_turn else 1600
-                messages.append({"role": role, "content": content[-limit:]})
-
-        user_msg_content = original_query.strip()
-        if session_language == "Roman Urdu":
-            user_msg_content = f"{user_msg_content}\n(Reply strictly in Roman Urdu)"
-
-        messages.append({"role": "user", "content": user_msg_content})
-        return messages
-
     @staticmethod
     def _build_offline_grounded_fallback(
         chunks: list[dict[str, Any]], note: str | None = None
@@ -767,7 +596,6 @@ class AskCraftMultiAgentService:
         scope_mode: str = "open",
         selected_chapter: int | None = None,
     ) -> AsyncGenerator[tuple[str, dict[str, Any]], None]:
-        # Handle casual greetings cleanly without chapter lock notices or syllabus citations
         if self._is_casual_greeting(query):
             is_salam = self._is_salam_greeting(query)
             if session_language == "Roman Urdu":
@@ -828,24 +656,38 @@ class AskCraftMultiAgentService:
         else:
             fallback_chapter_idx = unlocked_chapters[-1] if unlocked_chapters else 1
 
+        # Step 1: Query goes to Planner Agent FIRST to classify intent and decide routing
         yield (
             "status",
             {
                 "stage": "planner",
-                "message": "Understanding your question...",
+                "message": "Planner Agent analyzing intent & routing...",
             },
         )
         normalized_english_query = await self.normalize_query_for_rag(
             query, chat_history, api_key, fallback_chapter_idx=fallback_chapter_idx
         )
-        plan = self.plan_query(
-            query,
-            normalized_english_query,
-            session_language,
-            learner_state,
-            chat_history,
+        is_quiz_req = self._is_quiz_request(query)
+        is_learning_help = self._is_learning_help_request(query)
+        is_quiz_ans = (
+            False
+            if is_learning_help
+            else self._is_answering_prior_quiz(query, chat_history)
+        )
+        is_more_examples = self._is_more_examples_request(query)
+
+        plan = planner_agent.plan_ask_turn(
+            original_query=query,
+            normalized_english_query=normalized_english_query,
+            session_language=session_language,
+            learner_state=learner_state,
+            is_quiz_req=is_quiz_req,
+            is_quiz_ans=is_quiz_ans,
+            is_learning_help=is_learning_help,
+            is_more_examples=is_more_examples,
         )
 
+        # Step 2: Retrieve syllabus knowledge chunks via ChromaDB RAG
         yield (
             "status",
             {
@@ -862,9 +704,9 @@ class AskCraftMultiAgentService:
         )
 
         is_interactive_or_followup = bool(
-            self._is_learning_help_request(query)
+            is_learning_help
             or self._is_conversational_followup(query)
-            or self._is_answering_prior_quiz(query, chat_history)
+            or is_quiz_ans
         )
 
         if not rag_result.get("in_scope") and not is_interactive_or_followup:
@@ -975,7 +817,7 @@ class AskCraftMultiAgentService:
 
         locked_notice = (
             await self.check_locked_chapter_notice(current_user, chunks)
-            if scope_mode == "open" and chunks and not self._is_learning_help_request(query)
+            if scope_mode == "open" and chunks and not is_learning_help
             else None
         )
 
@@ -985,6 +827,9 @@ class AskCraftMultiAgentService:
                 "in_scope": True,
                 "guardrail_triggered": None,
                 "intent": plan["intent"],
+                "routed_agent": plan["routed_agent"],
+                "pipeline_steps": plan["pipeline_steps"],
+                "inferred_level": plan["inferred_level"],
                 "is_quiz_turn": plan["is_quiz_turn"],
                 "citations": citations,
                 "locked_chapter_notice": locked_notice,
@@ -992,11 +837,14 @@ class AskCraftMultiAgentService:
             },
         )
 
+        # Step 3: Dispatch to the agent selected by Planner Agent
+        routed_key = plan["routed_agent_key"]
+        routed_name = plan["routed_agent"]
         yield (
             "status",
             {
-                "stage": "generator",
-                "message": "Writing response...",
+                "stage": routed_key,
+                "message": f"Routing to {routed_name}...",
             },
         )
 
@@ -1021,9 +869,22 @@ class AskCraftMultiAgentService:
             )
             return
 
-        messages = self._build_generator_prompts(
-            query, plan, chunks, chat_history, session_language
-        )
+        if routed_key == "assessment":
+            messages = assessment_agent.build_ask_quiz_messages(
+                query, plan, chunks, chat_history, session_language,
+                learner_state=learner_state,
+            )
+        elif routed_key == "critic":
+            messages = critic_agent.build_ask_debug_messages(
+                query, plan, chunks, chat_history, session_language,
+                learner_state=learner_state,
+            )
+        else:
+            messages = generator_agent.build_ask_lecture_messages(
+                query, plan, chunks, chat_history, session_language,
+                learner_state=learner_state,
+            )
+
         accumulated_tokens: list[str] = []
 
         try:

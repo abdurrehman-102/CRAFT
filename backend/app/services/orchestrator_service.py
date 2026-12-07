@@ -3,10 +3,10 @@ from datetime import datetime, timezone
 import hashlib
 from typing import Any
 from bson import ObjectId
-from app.agents.planner_agent import planner_agent
-from app.agents.generator_agent import generator_agent
-from app.agents.critic_agent import critic_agent
 from app.agents.assessment_agent import assessment_agent
+from app.agents.critic_agent import critic_agent
+from app.agents.generator_agent import generator_agent
+from app.agents.planner_agent import infer_learner_level, planner_agent
 from app.database import progress_collection
 from app.services.code_sandbox_service import code_sandbox_service
 from app.services.rag_engine import CHAPTER_TOPIC_MAP, rag_engine
@@ -17,9 +17,10 @@ workspace_submissions_collection = progress_collection.database["workspace_submi
 class CentralMultiAgentOrchestrator:
     """
     Central Multi-Agent Orchestrator:
-    Routes incoming requests through the Planner Agent first, then invokes
-    RAG, Cloud Sandbox (Sample + Hidden Edge-Case tests), Generator Agent,
-    Critic Agent, or Assessment Agent diagnostics.
+    Coordinates Planner Agent, Generator Agent, Critic Agent, Assessment Agent,
+    ChromaDB RAG, MongoDB Learner Model, and Execution Sandbox.
+    Automatically promotes/demotes the student's 3-tier level ('beginner', 'intermediate', 'advanced')
+    based on consecutive streaks since the last adaptation event.
     """
 
     async def get_unlocked_chapters(self, current_user: dict) -> list[int]:
@@ -69,6 +70,43 @@ class CentralMultiAgentOrchestrator:
             consecutive_failures += 1
         return consecutive_failures + 1
 
+    async def _get_consecutive_counts(
+        self,
+        user_id_str: str,
+        last_adapted_at: str | None = None,
+    ) -> tuple[int, int]:
+        """
+        Counts consecutive passes or failures across recent workspace runs
+        occurring AFTER `last_adapted_at` so a level change is never triggered twice
+        on back-to-back runs.
+        """
+        query_filter: dict[str, Any] = {"user_id": user_id_str}
+        if last_adapted_at:
+            query_filter["created_at"] = {"$gt": last_adapted_at}
+
+        recent_cursor = (
+            workspace_submissions_collection.find(query_filter)
+            .sort("created_at", -1)
+            .limit(6)
+        )
+        recent_docs = await recent_cursor.to_list(length=6)
+
+        consecutive_passes = 0
+        consecutive_fails = 0
+
+        for doc in recent_docs:
+            verdict = doc.get("status_verdict", "")
+            if verdict == "passed":
+                if consecutive_fails > 0:
+                    break
+                consecutive_passes += 1
+            else:
+                if consecutive_passes > 0:
+                    break
+                consecutive_fails += 1
+
+        return consecutive_passes, consecutive_fails
+
     async def dispatch(
         self,
         current_user: dict,
@@ -91,7 +129,6 @@ class CentralMultiAgentOrchestrator:
             else 1
         )
 
-        # Step 1: Planner Agent classifies intent and adapts scaffolding to learner_state
         plan = planner_agent.plan_orchestration(
             action=action,
             code=code,
@@ -102,7 +139,6 @@ class CentralMultiAgentOrchestrator:
             learner_state=learner_state,
         )
 
-        # Route A1: Clarify an active Practice Challenge scenario without giving away code
         if plan["route"] == "generator_clarify_task":
             if not task_context:
                 raise ValueError("No active practice challenge to clarify.")
@@ -119,7 +155,6 @@ class CentralMultiAgentOrchestrator:
                 "clarification": clarification_text,
             }
 
-        # Step 2: Retrieve syllabus grounding chunks via ChromaDB RAG
         rag_res = await asyncio.to_thread(
             rag_engine.retrieve,
             query=plan["rag_search_query"],
@@ -129,8 +164,7 @@ class CentralMultiAgentOrchestrator:
         )
         rag_chunks = rag_res.get("chunks", [])
 
-        # Route A2: Generator Agent creates a unique, learner-pace-adapted Practice Challenge
-        if plan["route"] == "generator_practice_task":
+        if plan["route"] in ("assessment_practice_task", "generator_practice_task"):
             if not unlocked_chapters:
                 raise ValueError(
                     "No chapters unlocked yet. Unlock a chapter from Curriculum or Study first."
@@ -140,10 +174,19 @@ class CentralMultiAgentOrchestrator:
                 if chapter_index and chapter_index in unlocked_chapters
                 else unlocked_chapters[-1]
             )
-            practice_task = await generator_agent.generate_practice_task(
+            recent_cursor = (
+                workspace_submissions_collection.find({"user_id": user_id_str})
+                .sort("created_at", -1)
+                .limit(20)
+            )
+            recent_subs = await recent_cursor.to_list(length=20)
+            diagnostic_profile = assessment_agent.summarize_diagnostic_profile(recent_subs)
+
+            practice_task = await assessment_agent.generate_personalized_challenge(
                 chapter_index=target_ch,
                 rag_chunks=rag_chunks,
                 learner_state=learner_state,
+                diagnostic_profile=diagnostic_profile,
                 exclude_titles=exclude_titles or [],
             )
             return {
@@ -160,7 +203,6 @@ class CentralMultiAgentOrchestrator:
                 ],
             }
 
-        # Route B: Secure Cloud Sandbox Execution (Sample + Hidden Edge Case) + Critic Agent Review
         used_custom_stdin = False
         effective_stdin = stdin_data
         if task_context and not (stdin_data or "").strip():
@@ -208,11 +250,13 @@ class CentralMultiAgentOrchestrator:
         )
 
         now_iso = datetime.now(timezone.utc).isoformat()
-        fallback_chapter = unlocked_chapters[-1] if unlocked_chapters else 0
+        resolved_chapter = chapter_index or (
+            unlocked_chapters[-1] if unlocked_chapters else 0
+        )
         submission_doc = {
             "user_id": user_id_str,
             "fingerprint": fingerprint,
-            "chapter_index": chapter_index or fallback_chapter,
+            "chapter_index": resolved_chapter,
             "attempt_number": attempt_number,
             "compiled": sandbox_result["compiled"],
             "exit_code": sandbox_result["exit_code"],
@@ -223,16 +267,42 @@ class CentralMultiAgentOrchestrator:
         }
         await workspace_submissions_collection.insert_one(submission_doc)
 
+        mastery_update = await assessment_agent.update_mastery_from_execution(
+            current_user=current_user,
+            chapter_index=resolved_chapter,
+            status_verdict=critique["status_verdict"],
+            error_tags=critique["error_tags"],
+        )
+
+        level_update_result: dict[str, Any] = {"level_updated": False}
+        try:
+            last_adapted_at = learner_state.get("last_level_adapted_at")
+            consecutive_passes, consecutive_fails = await self._get_consecutive_counts(
+                user_id_str,
+                last_adapted_at=last_adapted_at,
+            )
+            level_update_result = await assessment_agent.update_learner_level_from_performance(
+                current_user=current_user,
+                consecutive_pass_count=consecutive_passes,
+                consecutive_fail_count=consecutive_fails,
+            )
+        except Exception:
+            pass
+
         return {
             "route": plan["route"],
             "pipeline_steps": plan["pipeline_steps"],
             "planner_plan": plan,
             "execution": sandbox_result,
             "critique": critique,
+            "mastery_update": mastery_update,
+            "level_update": level_update_result,
         }
 
     async def get_user_workspace_summary(self, current_user: dict) -> dict[str, Any]:
         user_id_str = str(current_user.get("_id", ""))
+        learner_state = current_user.get("learner_state", {})
+        current_level = infer_learner_level(learner_state)
         unlocked_chapters = await self.get_unlocked_chapters(current_user)
 
         cursor = (
@@ -244,6 +314,8 @@ class CentralMultiAgentOrchestrator:
         diagnostic_profile = assessment_agent.summarize_diagnostic_profile(submissions)
 
         return {
+            "current_level": current_level,
+            "last_adaptation_reason": learner_state.get("last_adaptation_reason"),
             "unlocked_chapters": [
                 {
                     "chapter_index": idx,

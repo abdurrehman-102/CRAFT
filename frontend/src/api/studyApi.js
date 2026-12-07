@@ -21,7 +21,29 @@ export async function fetchStudyOverview(token, chapterIndex = null) {
   return data;
 }
 
-export async function completeStudyLesson(token, chapterIndex, lessonId, timeSpentSeconds = 0) {
+export async function markChapterVideoWatched(token, chapterIndex) {
+  const response = await fetch(`${API_BASE_URL}/${chapterIndex}/video-watched`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.detail || "Failed to record video watch credit.");
+  }
+  return data;
+}
+
+export async function completeStudyLesson(
+  token,
+  chapterIndex,
+  lessonId,
+  timeSpentSeconds = 0,
+  videoWatched = false
+) {
   const response = await fetch(`${API_BASE_URL}/${chapterIndex}/complete-lesson`, {
     method: "POST",
     headers: {
@@ -31,6 +53,7 @@ export async function completeStudyLesson(token, chapterIndex, lessonId, timeSpe
     body: JSON.stringify({
       lesson_id: lessonId,
       time_spent_seconds: timeSpentSeconds,
+      video_watched: videoWatched,
     }),
   });
 
