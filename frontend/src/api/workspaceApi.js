@@ -37,6 +37,9 @@ export async function runAndAnalyzeCpp({
   stdin = "",
   chapterIndex = null,
   taskContext = null,
+  mode = "sandbox",
+  sandboxSessionId = null,
+  sandboxGoal = "",
 }) {
   const resp = await fetch(`${BASE_URL}/api/orchestrate`, {
     method: "POST",
@@ -50,6 +53,9 @@ export async function runAndAnalyzeCpp({
       stdin,
       chapter_index: chapterIndex,
       task_context: taskContext,
+      mode,
+      sandbox_session_id: sandboxSessionId,
+      sandbox_goal: sandboxGoal,
     }),
   });
   return await parseJsonSafe(resp, "Failed to run and analyze C++ code.");

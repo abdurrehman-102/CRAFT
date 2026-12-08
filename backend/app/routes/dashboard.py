@@ -43,6 +43,66 @@ STYLE_LABELS = {
     "balanced": "Balanced Concept + Code",
 }
 
+CHALLENGE_MODES = {
+    "challenge",
+    "practice_challenge",
+    "practice_challenges",
+    "challenges",
+    "drill",
+    "remedial",
+    "guided_challenge",
+}
+
+
+def _empty_diagnostic_bucket() -> dict:
+    return {
+        "total_workspace_runs": 0,
+        "passed_runs": 0,
+        "accuracy_percentage": None,
+        "recurring_error_tags": [],
+    }
+
+
+def _summarize_diagnostic_bucket(submissions: list[dict]) -> dict:
+    if not submissions:
+        return _empty_diagnostic_bucket()
+    summary = assessment_agent.summarize_diagnostic_profile(submissions)
+    total_runs = summary.get("total_workspace_runs", 0)
+    passed_runs = summary.get("passed_runs", 0)
+    accuracy = round((passed_runs / total_runs) * 100) if total_runs > 0 else None
+    return {
+        "total_workspace_runs": total_runs,
+        "passed_runs": passed_runs,
+        "accuracy_percentage": accuracy,
+        "recurring_error_tags": summary.get("recurring_error_tags", []),
+    }
+
+
+def _is_practice_challenge_submission(sub: dict) -> bool:
+    """
+    Strictly accepts ONLY explicit Practice Challenges submissions.
+    Free Sandbox runs (and untagged legacy sandbox runs) are ignored completely.
+    """
+    if sub.get("is_sandbox") is True or sub.get("is_free_practice") is True:
+        return False
+
+    raw_mode = str(
+        sub.get("mode")
+        or sub.get("practice_mode")
+        or sub.get("workspace_mode")
+        or ""
+    ).strip().lower()
+
+    if raw_mode in CHALLENGE_MODES:
+        return True
+
+    return bool(
+        sub.get("is_challenge") is True
+        or sub.get("from_challenge") is True
+        or sub.get("challenge_id")
+        or sub.get("challenge_title")
+    )
+
 
 async def _get_and_sync_progress_doc(current_user: dict) -> dict | None:
     """Finds and deduplicates the student's progress document across ObjectId and str user_id."""
@@ -93,32 +153,46 @@ async def _get_and_sync_progress_doc(current_user: dict) -> dict | None:
     return None
 
 
-async def _get_diagnostic_insights(current_user: dict) -> dict:
-    user_id_str = str(current_user.get("_id", ""))
+async def _get_chapter_challenge_diagnostics(current_user: dict) -> dict[int, dict]:
+    """
+    Aggregates workspace execution accuracy & recurring errors per chapter (1..17)
+    strictly from Practice Challenges submissions. Free Sandbox runs are ignored.
+    """
+    raw_id = current_user.get("_id")
+    user_id_str = str(raw_id or "")
+    oid = ObjectId(raw_id) if isinstance(raw_id, str) and ObjectId.is_valid(raw_id) else raw_id
+
+    empty_map = {idx: _empty_diagnostic_bucket() for idx in range(1, 18)}
     try:
         cursor = (
-            workspace_submissions_collection.find({"user_id": user_id_str})
+            workspace_submissions_collection.find(
+                {"user_id": {"$in": [user_id_str, oid]}}
+            )
             .sort("created_at", -1)
-            .limit(20)
+            .limit(300)
         )
-        submissions = await cursor.to_list(length=20)
-        summary = assessment_agent.summarize_diagnostic_profile(submissions)
-        total_runs = summary.get("total_workspace_runs", 0)
-        passed_runs = summary.get("passed_runs", 0)
-        accuracy = round((passed_runs / total_runs) * 100) if total_runs > 0 else None
+        submissions = await cursor.to_list(length=300)
+
+        chapter_subs: dict[int, list[dict]] = {idx: [] for idx in range(1, 18)}
+        for sub in submissions:
+            if not _is_practice_challenge_submission(sub):
+                continue
+
+            raw_ch = sub.get("chapter_index")
+            try:
+                ch_idx = int(raw_ch) if raw_ch is not None else 0
+            except (TypeError, ValueError):
+                ch_idx = 0
+
+            if ch_idx in chapter_subs:
+                chapter_subs[ch_idx].append(sub)
+
         return {
-            "total_workspace_runs": total_runs,
-            "passed_runs": passed_runs,
-            "accuracy_percentage": accuracy,
-            "recurring_error_tags": summary.get("recurring_error_tags", []),
+            idx: _summarize_diagnostic_bucket(subs)
+            for idx, subs in chapter_subs.items()
         }
     except Exception:
-        return {
-            "total_workspace_runs": 0,
-            "passed_runs": 0,
-            "accuracy_percentage": None,
-            "recurring_error_tags": [],
-        }
+        return empty_map
 
 
 def _build_focus_recommendation(
@@ -126,12 +200,15 @@ def _build_focus_recommendation(
     chapter_title: str,
     study_gate_passed: bool,
     inferred_level: str,
-    weak_tags: list[str],
+    chapter_weak_tags: list[str],
 ) -> str:
     weak_note = ""
-    if weak_tags:
-        formatted_tags = ", ".join(tag.replace("_", " ") for tag in weak_tags[:2])
-        weak_note = f" Pay special attention to recent workspace error patterns ({formatted_tags})."
+    if chapter_weak_tags:
+        formatted_tags = ", ".join(tag.replace("_", " ") for tag in chapter_weak_tags[:2])
+        weak_note = (
+            f" Pay special attention to recent Chapter {chapter_index} "
+            f"practice challenge error patterns ({formatted_tags})."
+        )
 
     if study_gate_passed:
         if chapter_index < 17:
@@ -169,7 +246,7 @@ def _format_learner_state(raw_state: dict | None) -> dict:
 
     adaptation_reason = state.get("last_adaptation_reason") or (
         f"Calibrated to {tier_cfg['level_label']} tier from your profile — "
-        "automatically adapts after 3 consecutive workspace passes or failures."
+        "automatically adapts based on your Assessment performance."
     )
 
     return {
@@ -190,7 +267,7 @@ def _format_learner_state(raw_state: dict | None) -> dict:
 def _build_dashboard_payload(
     current_user: dict,
     progress_doc: dict | None,
-    diagnostic_insights: dict,
+    by_chapter_diag: dict[int, dict],
 ) -> dict:
     stored_map: dict[int, dict] = {}
     if progress_doc:
@@ -202,11 +279,6 @@ def _build_dashboard_payload(
     learner_state = current_user.get("learner_state", {})
     formatted_state = _format_learner_state(learner_state)
     inferred_level = formatted_state["inferred_level"]
-    weak_tags = [
-        item.get("tag", "")
-        for item in diagnostic_insights.get("recurring_error_tags", [])
-        if item.get("tag")
-    ]
 
     chapters_list: list[dict] = []
     completed_chapters: list[dict] = []
@@ -218,6 +290,8 @@ def _build_dashboard_payload(
         track = meta["track"]
         title = meta["title"]
         rec = stored_map.get(idx)
+
+        ch_diag = dict(by_chapter_diag.get(idx) or _empty_diagnostic_bucket())
 
         if rec:
             raw_status = rec.get("status", "locked")
@@ -245,7 +319,7 @@ def _build_dashboard_payload(
             else:
                 status_val = "locked"
 
-            best_score = rec.get("best_score")
+            best_score = rec.get("best_score") or rec.get("last_assessment_score")
         else:
             status_val = "locked"
             study_progress = 0
@@ -267,6 +341,7 @@ def _build_dashboard_payload(
             "study_gate_passed": study_progress >= 100,
             "assessment_passed": assessment_passed,
             "best_score": best_score,
+            "diagnostic_insights": ch_diag,
         }
         chapters_list.append(item)
 
@@ -285,13 +360,28 @@ def _build_dashboard_payload(
     )
 
     if active_chapter:
+        active_weak_tags = [
+            t.get("tag", "")
+            for t in (active_chapter.get("diagnostic_insights") or {}).get("recurring_error_tags", [])
+            if t.get("tag")
+        ]
         active_chapter["focus_recommendation"] = _build_focus_recommendation(
             active_chapter["chapter_index"],
             active_chapter["title"],
             active_chapter["study_gate_passed"],
             inferred_level,
-            weak_tags,
+            active_weak_tags,
         )
+
+    pre_unlock_practice = (
+        [
+            c
+            for c in chapters_list
+            if (c.get("diagnostic_insights") or {}).get("total_workspace_runs", 0) > 0
+        ]
+        if not has_unlocked_any
+        else []
+    )
 
     completed_count = pf_completed + oop_completed
     completion_percentage = round((completed_count / 17) * 100)
@@ -300,6 +390,7 @@ def _build_dashboard_payload(
         "has_unlocked_any": has_unlocked_any,
         "active_chapter": active_chapter,
         "completed_chapters": completed_chapters,
+        "pre_unlock_practice": pre_unlock_practice,
         "completed_count": completed_count,
         "total_chapters": 17,
         "completion_percentage": completion_percentage,
@@ -308,26 +399,25 @@ def _build_dashboard_payload(
         "oop_completed": oop_completed,
         "oop_total": 8,
         "learner_state": formatted_state,
-        "diagnostic_insights": diagnostic_insights,
     }
 
 
 @router.get("/overview")
 async def get_dashboard_overview(current_user: dict = Depends(get_current_user)):
     progress_doc = await _get_and_sync_progress_doc(current_user)
-    diagnostic_insights = await _get_diagnostic_insights(current_user)
-    return _build_dashboard_payload(current_user, progress_doc, diagnostic_insights)
+    by_chapter_diag = await _get_chapter_challenge_diagnostics(current_user)
+    return _build_dashboard_payload(current_user, progress_doc, by_chapter_diag)
 
 
 @router.get("/summary")
 async def get_dashboard_summary(current_user: dict = Depends(get_current_user)):
     progress_doc = await _get_and_sync_progress_doc(current_user)
-    diagnostic_insights = await _get_diagnostic_insights(current_user)
-    return _build_dashboard_payload(current_user, progress_doc, diagnostic_insights)
+    by_chapter_diag = await _get_chapter_challenge_diagnostics(current_user)
+    return _build_dashboard_payload(current_user, progress_doc, by_chapter_diag)
 
 
 @router.get("")
 async def get_dashboard_root(current_user: dict = Depends(get_current_user)):
     progress_doc = await _get_and_sync_progress_doc(current_user)
-    diagnostic_insights = await _get_diagnostic_insights(current_user)
-    return _build_dashboard_payload(current_user, progress_doc, diagnostic_insights)
+    by_chapter_diag = await _get_chapter_challenge_diagnostics(current_user)
+    return _build_dashboard_payload(current_user, progress_doc, by_chapter_diag)

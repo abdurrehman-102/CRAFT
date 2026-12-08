@@ -19,6 +19,9 @@ class OrchestrateRequest(BaseModel):
     chapter_index: int | None = Field(default=None, ge=1, le=17)
     task_context: dict[str, Any] | None = Field(default=None)
     exclude_titles: list[str] = Field(default_factory=list)
+    mode: str = Field(default="sandbox", max_length=32)
+    sandbox_session_id: str | None = Field(default=None, max_length=64)
+    sandbox_goal: str = Field(default="", max_length=500)
 
 
 class PracticeTaskRequest(BaseModel):
@@ -46,6 +49,9 @@ async def central_orchestrate(
             chapter_index=payload.chapter_index,
             task_context=payload.task_context,
             exclude_titles=payload.exclude_titles,
+            workspace_mode=payload.mode,
+            sandbox_session_id=payload.sandbox_session_id,
+            sandbox_goal=payload.sandbox_goal,
         )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
@@ -68,6 +74,9 @@ async def run_and_analyze_code(
             chapter_index=payload.chapter_index,
             task_context=payload.task_context,
             exclude_titles=payload.exclude_titles,
+            workspace_mode=payload.mode,
+            sandbox_session_id=payload.sandbox_session_id,
+            sandbox_goal=payload.sandbox_goal,
         )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
@@ -86,6 +95,7 @@ async def request_practice_task(
             action="practice_task",
             chapter_index=payload.chapter_index,
             exclude_titles=payload.exclude_titles,
+            workspace_mode="challenge",
         )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))

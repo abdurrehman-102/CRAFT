@@ -9,8 +9,8 @@ from app.agents.planner_agent import infer_learner_level
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(dotenv_path=BACKEND_DIR / ".env")
 
-GROQ_CHAT_URL = "[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)"
-GROQ_MODELS_URL = "[https://api.groq.com/openai/v1/models](https://api.groq.com/openai/v1/models)"
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 
 EXCLUDED_MODEL_KEYWORDS = (
     "whisper", "tts", "guard", "safeguard", "embed", "moderation", "vision",
@@ -25,6 +25,23 @@ def _clean_plain_text(raw: str) -> str:
     txt = re.sub(r"`([^`]+)`", r"\1", txt)
     txt = txt.replace("**", "").replace("##", "")
     return re.sub(r"\s+", " ", txt).strip()
+
+
+def _clean_code_block(raw_code: str | None) -> str:
+    if not raw_code or not isinstance(raw_code, str):
+        return ""
+    cleaned = raw_code.strip()
+    if cleaned.lower() in ("null", "none", "n/a"):
+        return ""
+    cleaned = re.sub(r"^```[a-zA-Z0-9_+-]*\s*\n?", "", cleaned)
+    cleaned = re.sub(r"\n?```\s*$", "", cleaned)
+    return cleaned.strip()
+
+
+def _codes_are_equivalent(code_a: str, code_b: str) -> bool:
+    norm_a = re.sub(r"\s+", "", code_a or "")
+    norm_b = re.sub(r"\s+", "", code_b or "")
+    return bool(norm_a) and norm_a == norm_b
 
 
 def _strip_br_tags(text: str) -> str:
@@ -176,22 +193,99 @@ def _detect_common_code_logic_issues(student_code: str) -> list[str]:
 
 
 def _build_level_aware_hint_instruction(level: str, hint_scaffolding: str) -> str:
-    if level == "beginner" or hint_scaffolding == "high":
+    """Build hint guidance without accidentally making every beginner hint overly direct."""
+    level = str(level or "beginner").strip().lower()
+    hint_scaffolding = str(hint_scaffolding or "moderate").strip().lower()
+
+    if level == "beginner":
+        if hint_scaffolding == "high":
+            return (
+                "HINT STYLE FOR BEGINNER (HIGH SUPPORT): Identify the exact line when evidence allows, "
+                "explain the relevant concept in simple language, and suggest one concrete check. "
+                "Do not write the corrected statement or solution inside hints. Max 2 hints, each under 40 words."
+            )
+        if hint_scaffolding == "low":
+            return (
+                "HINT STYLE FOR BEGINNER (LOW SUPPORT): Give a short clue naming the relevant line "
+                "or concept, then ask one guiding question. Do not explain the fix. Max 2 hints, each under 25 words."
+            )
         return (
-            "HINT STYLE FOR BEGINNER: Give very clear, direct Socratic hints. "
-            "Name the exact line number and what specifically to inspect using simple language. "
-            "Max 2 hints, each under 30 words."
+            "HINT STYLE FOR BEGINNER (MODERATE SUPPORT): Use a guided Socratic hint. "
+            "When evidence allows, identify the exact line or expression; explain the relevant C++ concept "
+            "in simple language; then give one practical thing to inspect or one guiding question. "
+            "Do not provide corrected code inside hints. Max 2 hints, each under 35 words."
         )
+
     if level == "intermediate":
         return (
-            "HINT STYLE FOR INTERMEDIATE: Point to the line number and name the concept category "
-            "(e.g., 'check your operator precedence on line X'). Do not give the fix. "
+            "HINT STYLE FOR INTERMEDIATE: Point to the exact line or expression when evidence allows, "
+            "name the relevant concept, and ask a reasoning question. Do not give corrected code in hints. "
             "Max 2 hints, each under 30 words."
         )
     return (
-        "HINT STYLE FOR ADVANCED: Give only the error category and general area so the student resolves it independently. "
-        "Provide 1 concise hint under 20 words."
+        "HINT STYLE FOR ADVANCED: Give only the supported error category and general code area, "
+        "then ask a concise reasoning question. Do not reveal the fix in hints. Provide 1 hint under 20 words."
     )
+
+
+def _validate_pedagogical_hints(
+    hints: list[str],
+    student_code: str,
+    stderr: str,
+    combined_issues: list[str] | None = None,
+    max_hints: int = 2,
+) -> list[str]:
+    """Remove vague or unsupported hints while preserving evidence-based guidance."""
+    combined_issues = combined_issues or []
+    code_line_count = max(1, len((student_code or "").splitlines()))
+    compiler_evidence = (stderr or "").lower()
+    spelling_is_supported = any(
+        marker in compiler_evidence
+        for marker in (
+            "was not declared", "not declared in this scope", "undeclared identifier",
+            "did you mean", "no member named", "no such member",
+        )
+    ) or any("spell" in str(issue).lower() or "undeclared" in str(issue).lower() for issue in combined_issues)
+
+    vague_patterns = (
+        r"^check your code[.! ]*$",
+        r"^check the syntax[.! ]*$",
+        r"^check spelling[.! ]*$",
+        r"^check variable spelling[.! ]*$",
+        r"^look for errors[.! ]*$",
+        r"^review your program[.! ]*$",
+    )
+
+    validated: list[str] = []
+    for raw_hint in hints or []:
+        hint = _clean_plain_text(raw_hint)
+        if not hint:
+            continue
+        if any(re.fullmatch(pattern, hint, flags=re.IGNORECASE) for pattern in vague_patterns):
+            continue
+
+        line_numbers = [int(n) for n in re.findall(r"\bline\s+(\d+)\b", hint, flags=re.IGNORECASE)]
+        if line_numbers and any(n < 1 or n > code_line_count for n in line_numbers):
+            continue
+
+        if re.search(r"\bspell(?:ing|ed)?\b", hint, flags=re.IGNORECASE) and not spelling_is_supported:
+            continue
+
+        if hint not in validated:
+            validated.append(hint)
+        if len(validated) >= max_hints:
+            break
+
+    if validated:
+        return validated
+
+    for issue in combined_issues:
+        clean_issue = _clean_plain_text(issue)
+        if clean_issue and clean_issue not in validated:
+            validated.append(clean_issue)
+        if len(validated) >= max_hints:
+            break
+    return validated
 
 
 class CriticAgent:
@@ -199,6 +293,7 @@ class CriticAgent:
     Critic Agent (The Socratic Debugger):
     - Analyzes raw compiler and runtime logs alongside student C++20 code.
     - Adapts Socratic hint granularity to the student's 3-tier level ('beginner', 'intermediate', 'advanced').
+    - Unlocks a complete, question-aligned C++20 reference solution on Attempt 3+.
     """
 
     def _get_api_key(self) -> str:
@@ -289,6 +384,11 @@ class CriticAgent:
             "Guide them with hints pointing to the exact line or logic rule so they fix it themselves.\n"
             "NEVER use raw HTML tags like `<br>` or `<b>`, and NEVER begin with meta-announcements.\n"
             f"{hint_instruction}\n"
+            "HINT QUALITY RULES: Every hint must be grounded in the student's code, detected findings, or retrieved syllabus. "
+            "Avoid generic feedback such as 'check spelling' or 'check syntax'. Mention spelling only when the code/compiler evidence supports an identifier typo. "
+            "Prefer a focused location, the relevant C++ concept, and one practical next debugging action. "
+            "If the cause is uncertain, do not guess; explain what is known and ask the student to inspect a specific available clue. "
+            "Keep syntax, runtime, and logic issues distinct. Do not provide corrected code.\n"
             f"**Structure:** {plan['structure_hint']}\n"
             f"**Language & Adaptation:** {plan['adaptation_directive']}\n"
             f"{traps_note}\n"
@@ -484,6 +584,91 @@ class CriticAgent:
             test_summary=test_summary,
         )
 
+    async def _generate_reference_solution_for_question(
+        self,
+        api_key: str,
+        models_to_try: list[str],
+        student_code: str,
+        task_context: dict | None,
+        diagnosis_summary: str,
+    ) -> str:
+        """
+        Generates a complete, compilable C++20 reference solution strictly aligned
+        with the stated question/goal when Attempt 3+ unlocks the solution.
+        """
+        question_text = (task_context or {}).get("problem_statement", "").strip()
+        input_fmt = (task_context or {}).get("input_format", "").strip()
+        output_fmt = (task_context or {}).get("output_format", "").strip()
+        sample_in = (task_context or {}).get("sample_stdin", "").strip()
+        expected_out = (task_context or {}).get("expected_stdout", "").strip()
+
+        prompt_parts = [
+            "Write a complete, clean, compilable C++20 solution program.",
+            f"Question / Goal: {question_text}"
+            if question_text
+            else "Infer the intended task from the student's code and fix all syntax, runtime, and logical errors.",
+        ]
+        if input_fmt:
+            prompt_parts.append(f"Input Format: {input_fmt}")
+        if output_fmt:
+            prompt_parts.append(f"Output Format: {output_fmt}")
+        if sample_in:
+            prompt_parts.append(f"Sample Input: {sample_in}")
+        if expected_out:
+            prompt_parts.append(f"Expected Output: {expected_out}")
+        if diagnosis_summary:
+            prompt_parts.append(f"Bug to resolve: {diagnosis_summary}")
+
+        prompt_parts.append(
+            f"Student's attempt (for variable/style reference only — DO NOT repeat its bugs):\n{student_code[:4000]}"
+        )
+        prompt_parts.append(
+            'Return STRICT JSON: {"full_solution_code": "<complete C++20 code>"}'
+        )
+
+        for model_name in models_to_try[:3]:
+            try:
+                async with httpx.AsyncClient(timeout=20.0) as client:
+                    resp = await client.post(
+                        GROQ_CHAT_URL,
+                        headers={
+                            "Authorization": f"Bearer {api_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "model": model_name,
+                            "messages": [
+                                {
+                                    "role": "system",
+                                    "content": (
+                                        "You are an expert C++20 instructor. Output ONLY valid JSON containing "
+                                        "'full_solution_code' with a complete, working C++20 program that solves "
+                                        "the given question/goal accurately."
+                                    ),
+                                },
+                                {"role": "user", "content": "\n\n".join(prompt_parts)},
+                            ],
+                            "temperature": 0.15,
+                            "max_tokens": 900,
+                            "response_format": {"type": "json_object"},
+                        },
+                    )
+                    if resp.status_code != 200:
+                        continue
+                    raw = (
+                        resp.json()
+                        .get("choices", [{}])[0]
+                        .get("message", {})
+                        .get("content", "{}")
+                    )
+                    candidate = _clean_code_block(json.loads(raw).get("full_solution_code"))
+                    if candidate and not _codes_are_equivalent(candidate, student_code):
+                        return candidate
+            except Exception:
+                continue
+
+        return ""
+
     async def _call_groq_critic(
         self,
         api_key: str,
@@ -508,12 +693,13 @@ class CriticAgent:
         combined_issues = combined_issues or []
         test_summary = test_summary or {}
 
+        has_question = bool(task_context and task_context.get("problem_statement"))
         task_block = ""
-        if task_context and task_context.get("problem_statement"):
+        if has_question:
             task_block = (
                 "<practice_task>\n"
                 f"Title: {task_context.get('title', '')}\n"
-                f"Problem: {task_context.get('problem_statement', '')}\n"
+                f"Question / Goal: {task_context.get('problem_statement', '')}\n"
                 f"Input Format: {task_context.get('input_format', '')}\n"
                 f"Expected Output Format: {task_context.get('output_format', '')}\n"
                 f"Sample Stdin: {task_context.get('sample_stdin', '')}\n"
@@ -526,12 +712,29 @@ class CriticAgent:
             "Inspect EVERY line of <student_code> to pinpoint the TRUE root-cause line."
         )
 
+        question_verification_rule = (
+            "QUESTION & GOAL VERIFICATION: Verify whether <student_code> and <program_stdout> completely and accurately solve "
+            "the Question / Goal in <practice_task>. If the code uses the wrong arithmetic/logical operator, misses edge cases, "
+            "or produces output that does not satisfy the Question / Goal, you MUST set 'status_verdict' to 'needs_revision' (NEVER 'passed')."
+            if has_question
+            else ""
+        )
+
         logic_rule = (
             "LOGIC BUG DETECTED: You MUST set 'status_verdict' to 'needs_revision' (NEVER 'passed') "
             "and guide the student directly to the exact faulty line."
             if has_logic_problem
             else ""
         )
+
+        if unlock_full_solution:
+            solution_schema_line = (
+                '- "full_solution_code": string containing a COMPLETE, clean, compilable C++20 program that accurately solves '
+                "the Question / Goal in <practice_task> (or fixes all syntax, runtime, and logical bugs according to the program's "
+                "intended purpose if no Question / Goal is given). Must NOT be identical to the buggy <student_code>. Set to null ONLY if status_verdict is 'passed'.\n\n"
+            )
+        else:
+            solution_schema_line = '- "full_solution_code": null\n\n'
 
         hint_instruction = _build_level_aware_hint_instruction(level, hint_scaffolding)
         max_hints = 1 if level == "advanced" else 2
@@ -545,8 +748,18 @@ class CriticAgent:
             "You are CRAFT's Critic Agent (The Socratic Debugger) — a C++20 tutor.\n"
             "Analyze raw compiler/runtime logs and every line of student code to provide accurate Socratic hints without code spoon-feeding.\n"
             f"{spoon_feeding_rule}\n"
+            f"{question_verification_rule}\n"
             f"{logic_rule}\n"
             f"{hint_instruction}\n\n"
+            "HINT QUALITY CONTRACT (MANDATORY):\n"
+            "1. Every hint must be grounded in the supplied student code, compiler/runtime output, test results, or detected logic findings. Never invent an error.\n"
+            "2. Prefer this sequence in each hint: (a) precise line/expression when reliably known, (b) the relevant C++ concept, (c) one concrete inspection step or guiding question.\n"
+            "3. Do not use vague feedback such as 'check spelling', 'check your syntax', 'review your code', or 'look for mistakes'. Name the specific evidence and location instead.\n"
+            "4. Mention a spelling/identifier typo ONLY when compiler diagnostics or a reliable code comparison supports it (for example, an undeclared identifier or a compiler 'did you mean' message).\n"
+            "5. If the exact cause is uncertain, say what the available evidence establishes and ask the student to inspect a focused area; do not guess a cause.\n"
+            "6. Keep compilation errors, runtime errors, and logic/output mismatches distinct. Do not suggest unrelated causes such as division by zero without supporting evidence.\n"
+            "7. Use the learner-level style above. For beginner moderate support, explain the concept simply and provide one next debugging action, but never write the corrected line inside hints.\n"
+            "8. Each hint must be actionable and non-repetitive. Do not add generic spelling or formatting advice as filler.\n\n"
             "Return STRICT JSON with these exact keys:\n"
             '- "status_verdict": "passed" | "compilation_error" | "runtime_error" | "needs_revision"\n'
             '- "verdict_title": short headline (3-6 words)\n'
@@ -555,13 +768,14 @@ class CriticAgent:
             '- "edge_case_review": 1 short sentence or empty string\n'
             '- "code_quality_tips": array of 0 to 1 short tip\n'
             '- "error_tags": array of 1 to 2 short tags\n'
-            '- "full_solution_code": null\n\n'
+            f"{solution_schema_line}"
             f"SYLLABUS CONTEXT:\n{syllabus_rules}"
         )
 
         user_payload = (
             f"{task_block}"
-            f"Attempt: {attempt_number}, Hint Granularity: {granularity}, User Level: {level}\n"
+            f"Attempt: {attempt_number}, Unlock Reference Solution: {unlock_full_solution}, "
+            f"Hint Granularity: {granularity}, User Level: {level}\n"
             f"Compiled: {compiled}, Exit Code: {exit_code}\n"
             f"Detected Logic Issues: {json.dumps(combined_issues)}\n\n"
             f"<student_code>\n{numbered_lines}\n</student_code>\n\n"
@@ -588,7 +802,7 @@ class CriticAgent:
                                 {"role": "user", "content": user_payload},
                             ],
                             "temperature": 0.2,
-                            "max_tokens": 900,
+                            "max_tokens": 1400 if unlock_full_solution else 900,
                             "response_format": {"type": "json_object"},
                         },
                     )
@@ -609,19 +823,49 @@ class CriticAgent:
                     if has_logic_problem:
                         verdict = "needs_revision"
 
+                    diagnosis_text = _clean_plain_text(
+                        parsed.get("diagnosis_summary")
+                        or (
+                            "Code ran, but review the logic issue highlighted below."
+                            if has_logic_problem
+                            else ""
+                        )
+                    )
+
                     solution_code = None
                     if unlock_full_solution and verdict != "passed":
-                        solution_code = (
+                        preset_ref = _clean_code_block(
                             (task_context or {}).get("reference_solution_cpp")
-                            or self._build_fallback_fix(student_code)
                         )
+                        llm_ref = _clean_code_block(parsed.get("full_solution_code"))
 
-                    raw_hints = parsed.get("pedagogical_hints") or combined_issues
-                    clean_hints = [
-                        _clean_plain_text(h) for h in raw_hints if _clean_plain_text(h)
-                    ][:max_hints]
-                    if not clean_hints and combined_issues:
-                        clean_hints = combined_issues[:max_hints]
+                        if preset_ref and not _codes_are_equivalent(preset_ref, student_code):
+                            solution_code = preset_ref
+                        elif llm_ref and not _codes_are_equivalent(llm_ref, student_code):
+                            solution_code = llm_ref
+                        else:
+                            regenerated = await self._generate_reference_solution_for_question(
+                                api_key=api_key,
+                                models_to_try=models_to_try,
+                                student_code=student_code,
+                                task_context=task_context,
+                                diagnosis_summary=diagnosis_text,
+                            )
+                            solution_code = (
+                                regenerated
+                                or preset_ref
+                                or llm_ref
+                                or self._build_fallback_fix(student_code)
+                            )
+
+                    raw_hints = parsed.get("pedagogical_hints") or []
+                    clean_hints = _validate_pedagogical_hints(
+                        hints=raw_hints,
+                        student_code=student_code,
+                        stderr=stderr,
+                        combined_issues=combined_issues,
+                        max_hints=max_hints,
+                    )
 
                     return {
                         "status_verdict": verdict,
@@ -629,14 +873,7 @@ class CriticAgent:
                             parsed.get("verdict_title")
                             or ("Logic Issue Found" if has_logic_problem else "Socratic Review")
                         ),
-                        "diagnosis_summary": _clean_plain_text(
-                            parsed.get("diagnosis_summary")
-                            or (
-                                "Code ran, but review the logic issue highlighted below."
-                                if has_logic_problem
-                                else ""
-                            )
-                        ),
+                        "diagnosis_summary": diagnosis_text,
                         "pedagogical_hints": clean_hints,
                         "edge_case_review": _clean_plain_text(parsed.get("edge_case_review") or ""),
                         "code_quality_tips": [],
@@ -708,7 +945,7 @@ class CriticAgent:
 
         unlocked_code = (
             (
-                (task_context or {}).get("reference_solution_cpp")
+                _clean_code_block((task_context or {}).get("reference_solution_cpp"))
                 or self._build_fallback_fix(student_code)
             )
             if unlock_full_solution
@@ -728,12 +965,22 @@ class CriticAgent:
                 hints = [
                     f"Inspect the stream arrows on line {err_line} — which direction does data flow for input versus output?"
                 ]
+            elif err_line and any(token in err_msg.lower() for token in ("was not declared", "not declared in this scope", "undeclared identifier")):
+                hints = [
+                    f"The compiler cannot find an identifier used near line {err_line}. Compare its spelling with the declaration and check whether it is in scope."
+                ]
+            elif err_line and "expected '}'" in err_msg:
+                hints = [f"The compiler expected a closing brace near line {err_line}. Trace the opening and closing braces of the surrounding block."]
+            elif err_line and "expected '('" in err_msg:
+                hints = [f"The compiler expected an opening parenthesis near line {err_line}. Check the syntax immediately before the reported location."]
             elif err_line:
                 hints = [
-                    f"Inspect line {err_line} for statement punctuation, matching brackets, or variable spelling."
+                    f"The compiler reports: {err_msg}. Inspect the expression or statement on line {err_line} and compare it with the required C++ syntax."
                 ]
             else:
-                hints = ["Check statement terminators and matching braces across your program."]
+                hints = [
+                    "The compiler output does not identify a reliable line. Read the first error message and inspect the statement it references before changing unrelated code."
+                ]
 
             return {
                 "status_verdict": "compilation_error",
@@ -757,7 +1004,7 @@ class CriticAgent:
                 "verdict_title": "Runtime Issue",
                 "diagnosis_summary": "Program terminated unexpectedly during execution.",
                 "pedagogical_hints": [
-                    "Trace your input values and check whether any division by zero or invalid memory access can occur."
+                    "The program compiled but terminated while running. Check the last operation reached and the input values used immediately before termination; use the runtime message if one is available."
                 ][:max_hints],
                 "edge_case_review": "",
                 "code_quality_tips": [],

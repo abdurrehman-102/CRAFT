@@ -9,6 +9,7 @@ from app.routes.rag import router as rag_router
 from app.routes.study import router as study_router
 from app.services.rag_engine import rag_engine
 from app.routes import workspace
+from app.routes.assessments import router as assessments_router
 
 
 app = FastAPI(title="CRAFT API", version="1.0.0")
@@ -33,6 +34,7 @@ app.include_router(rag_router)
 app.include_router(study_router)
 app.include_router(ask_router)
 app.include_router(workspace.router)
+app.include_router(assessments_router)
 
 @app.get("/api/health")
 async def health_check():

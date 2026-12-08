@@ -8,6 +8,7 @@ import { getChapterVideo } from "../config/chapterVideos";
 
 const REQUIRED_VIDEO_WATCH_PERCENT = 80;
 const MAX_CONTINUOUS_DELTA_SECONDS = 3.5;
+const TARGET_STUDY_CHAPTER_KEY = "craft_target_study_chapter";
 
 // Client-side cache & in-flight deduplication so StrictMode / tab switches never stall
 const STUDY_OVERVIEW_CACHE = new Map();
@@ -82,10 +83,6 @@ function updateCachedOverview(token, chapterIndex, updaterFn) {
   }
 }
 
-/**
- * Strips leading LearnCpp section numbers like "1.6 — ", "3.x - ", "10.2: "
- * so only the clean topic name is displayed.
- */
 function cleanReferenceTopicName(rawTitle = "") {
   return String(rawTitle)
     .replace(
@@ -95,10 +92,6 @@ function cleanReferenceTopicName(rawTitle = "") {
     .trim();
 }
 
-/**
- * Matches each lesson reference to its most relevant section inside the lesson
- * based on keyword overlap with section headings and paragraphs.
- */
 function mapReferencesToSections(sections = [], references = []) {
   const sectionRefs = sections.map(() => []);
   if (!sections.length || !references.length) return sectionRefs;
@@ -155,10 +148,6 @@ function mapReferencesToSections(sections = [], references = []) {
   return sectionRefs;
 }
 
-/**
- * Splits a paragraph containing embedded ```cpp ... ``` or ``` ... ``` fenced blocks
- * into clean text segments and structured code/output card blocks.
- */
 function parseParagraphSegments(rawPara) {
   if (typeof rawPara !== "string" || !rawPara.includes("```")) {
     return [{ type: "text", text: rawPara }];
@@ -222,10 +211,6 @@ function parseParagraphSegments(rawPara) {
   return segments.length ? segments : [{ type: "text", text: rawPara }];
 }
 
-/**
- * Converts Markdown-style **bold**, *italic*, and `inline code` in seeded MongoDB text
- * into clean React elements without raw asterisks or backticks.
- */
 function renderFormattedText(rawText) {
   if (typeof rawText !== "string" || !rawText) return rawText;
 
@@ -283,20 +268,20 @@ function loadYouTubeIframeAPI() {
   }
 
   ytApiLoadPromise = new Promise((resolve, reject) => {
-    if (!document.querySelector('link[href="[https://www.youtube.com](https://www.youtube.com)"]')) {
+    if (!document.querySelector('link[href="https://www.youtube.com"]')) {
       const preconnectYt = document.createElement("link");
       preconnectYt.rel = "preconnect";
-      preconnectYt.href = "[https://www.youtube.com](https://www.youtube.com)";
+      preconnectYt.href = "https://www.youtube.com";
       document.head.appendChild(preconnectYt);
 
       const preconnectImg = document.createElement("link");
       preconnectImg.rel = "preconnect";
-      preconnectImg.href = "[https://i.ytimg.com](https://i.ytimg.com)";
+      preconnectImg.href = "https://i.ytimg.com";
       document.head.appendChild(preconnectImg);
     }
 
     const existingScript = document.querySelector(
-      'script[src="[https://www.youtube.com/iframe_api](https://www.youtube.com/iframe_api)"]'
+      'script[src="https://www.youtube.com/iframe_api"]'
     );
     const prevReady = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
@@ -308,7 +293,7 @@ function loadYouTubeIframeAPI() {
 
     if (!existingScript) {
       const tag = document.createElement("script");
-      tag.src = "[https://www.youtube.com/iframe_api](https://www.youtube.com/iframe_api)";
+      tag.src = "https://www.youtube.com/iframe_api";
       tag.async = true;
       tag.onerror = () => {
         ytApiLoadPromise = null;
@@ -508,7 +493,7 @@ function VideoLectureView({
     onVideoCredited,
   ]);
 
-  const fallbackEmbedSrc = `[https://www.youtube.com/embed/$](https://www.youtube.com/embed/$){videoInfo.videoId}?rel=0${
+  const fallbackEmbedSrc = `https://www.youtube.com/embed/${videoInfo.videoId}?rel=0${
     videoInfo.startSeconds > 0 ? `&start=${videoInfo.startSeconds}` : ""
   }`;
 
@@ -628,7 +613,20 @@ export default function StudyPage({
   onAskAboutTopic,
   onOpenInWorkspace,
 }) {
-  const initialChapterIdx = selectedChapter?.chapter_index || null;
+  const resolveInitialChapterIdx = () => {
+    if (typeof window !== "undefined") {
+      const redirectedIdx = Number(
+        sessionStorage.getItem(TARGET_STUDY_CHAPTER_KEY)
+      );
+      if (redirectedIdx >= 1 && redirectedIdx <= 17) {
+        sessionStorage.removeItem(TARGET_STUDY_CHAPTER_KEY);
+        return redirectedIdx;
+      }
+    }
+    return selectedChapter?.chapter_index || null;
+  };
+
+  const initialChapterIdx = useMemo(() => resolveInitialChapterIdx(), []);
   const initialCachedData = token
     ? STUDY_OVERVIEW_CACHE.get(getOverviewCacheKey(token, initialChapterIdx)) ||
       null
@@ -663,11 +661,25 @@ export default function StudyPage({
   }, []);
 
   useEffect(() => {
+    const redirectedIdx = Number(
+      sessionStorage.getItem(TARGET_STUDY_CHAPTER_KEY)
+    );
+    if (redirectedIdx >= 1 && redirectedIdx <= 17) {
+      sessionStorage.removeItem(TARGET_STUDY_CHAPTER_KEY);
+      setActiveSyllabusIndex(0);
+      setActiveChapterIndex(redirectedIdx);
+      if (onSelectChapter) {
+        onSelectChapter({ chapter_index: redirectedIdx });
+      }
+      return;
+    }
+
     const incomingIdx = selectedChapter?.chapter_index || null;
     if (incomingIdx && incomingIdx !== activeChapterIndex) {
+      setActiveSyllabusIndex(0);
       setActiveChapterIndex(incomingIdx);
     }
-  }, [selectedChapter?.chapter_index, activeChapterIndex]);
+  }, [selectedChapter?.chapter_index, activeChapterIndex, onSelectChapter]);
 
   useEffect(() => {
     let mounted = true;
@@ -908,17 +920,14 @@ export default function StudyPage({
   const canAdvanceNext = useMemo(() => {
     if (!activeItem || !activeItem.is_completed) return false;
     if (!isLastSyllabusItem) return true;
-    return isChapterComplete && (studyData?.chapter_index || 17) < 17;
-  }, [activeItem, isLastSyllabusItem, isChapterComplete, studyData?.chapter_index]);
+    return isChapterComplete;
+  }, [activeItem, isLastSyllabusItem, isChapterComplete]);
 
   const nextActionLabel = useMemo(() => {
     if (!isLastSyllabusItem) {
       return "Next Lesson →";
     }
     const chIdx = studyData?.chapter_index || 1;
-    if (chIdx >= 17) {
-      return "All 17 Chapters Completed ✓";
-    }
     if (nextUnlockedChapter) {
       return `Next Chapter (Ch ${chIdx + 1}) →`;
     }
@@ -1319,7 +1328,7 @@ export default function StudyPage({
                         </h2>
                       </div>
 
-                      {/* Top-Right Controls: Ask CRAFT + Mark as Read (converts directly into Next Lesson) */}
+                      {/* Top-Right Controls: Ask CRAFT + Mark as Read */}
                       <div className="flex shrink-0 flex-col items-start sm:items-end">
                         <div className="flex flex-wrap items-center gap-2">
                           {onAskAboutTopic && (
@@ -1394,7 +1403,7 @@ export default function StudyPage({
                     </div>
                   )}
 
-                  {/* Section 1: Structured Concept Explanation with Inline Topic References & Embedded Code Cards */}
+                  {/* Section 1: Structured Concept Explanation */}
                   <div className="mt-6 space-y-5">
                     {currentTheoryLesson.sections?.map((sec, sIdx) => {
                       const matchedRefs = sectionReferenceMap[sIdx] || [];

@@ -101,8 +101,8 @@ export default function DashboardPage({
   };
 
   const handleOpenWorkspace = (chapter) => {
-    if (chapter && onSelectChapter) {
-      onSelectChapter(chapter);
+    if (onSelectChapter) {
+      onSelectChapter(chapter || null);
     }
     if (onNavigate) {
       onNavigate("workspace");
@@ -119,8 +119,10 @@ export default function DashboardPage({
     );
   }
 
+  const hasUnlockedAny = Boolean(dashboard?.has_unlocked_any);
   const activeChapter = dashboard?.active_chapter || null;
   const completedChapters = dashboard?.completed_chapters || [];
+  const preUnlockPractice = dashboard?.pre_unlock_practice || [];
   const completedCount = dashboard?.completed_count ?? 0;
   const completionPercentage = dashboard?.completion_percentage ?? 0;
   const pfCompleted = dashboard?.pf_completed ?? 0;
@@ -138,17 +140,13 @@ export default function DashboardPage({
       "Calibrated to Beginner tier from your profile — automatically adapts after 3 consecutive workspace passes or failures.",
   };
 
-  const diagnosticInsights = dashboard?.diagnostic_insights || {
-    total_workspace_runs: 0,
-    passed_runs: 0,
-    accuracy_percentage: null,
-    recurring_error_tags: [],
-  };
+  // Strictly Practice-Challenge errors for the currently active chapter
+  const activeWeakTags =
+    activeChapter?.diagnostic_insights?.recurring_error_tags || [];
 
   const levelKey = (learnerState.inferred_level || "beginner").toLowerCase();
   const levelBadgeClass =
     LEVEL_BADGE_STYLES[levelKey] || LEVEL_BADGE_STYLES.beginner;
-  const weakTags = diagnosticInsights.recurring_error_tags || [];
 
   const pfWidth = Math.round((pfCompleted / 9) * 100);
   const oopWidth = Math.round((oopCompleted / 8) * 100);
@@ -164,24 +162,17 @@ export default function DashboardPage({
 
       {/* Top Row: Quick Ask CRAFT */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-base font-bold text-[#0F172A] dark:text-white">
-              Quick Ask CRAFT
-            </h1>
-            <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
-              Ask any C++ Programming Fundamentals or OOP question — answers automatically adapt to your{" "}
-              <span className="font-semibold text-[#0F172A] dark:text-slate-200">
-                {learnerState.level_label}
-              </span>{" "}
-              profile.
-            </p>
-          </div>
-          <span
-            className={`rounded border px-2.5 py-1 text-[11px] font-semibold ${levelBadgeClass}`}
-          >
-            {learnerState.level_label} Tier Active
-          </span>
+        <div>
+          <h1 className="text-base font-bold text-[#0F172A] dark:text-white">
+            Quick Ask CRAFT
+          </h1>
+          <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+            Ask any C++ Programming Fundamentals or OOP question — answers automatically adapt to your{" "}
+            <span className="font-semibold text-[#0F172A] dark:text-slate-200">
+              {learnerState.level_label}
+            </span>{" "}
+            profile.
+          </p>
         </div>
 
         <form
@@ -192,7 +183,7 @@ export default function DashboardPage({
             type="text"
             value={quickQuestion}
             onChange={(e) => setQuickQuestion(e.target.value)}
-            placeholder="Ask a C++ question (e.g., How do variables and data types work?)..."
+            placeholder="Ask a C++ question..."
             className="w-full flex-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:bg-slate-950"
           />
           <button
@@ -204,18 +195,18 @@ export default function DashboardPage({
         </form>
       </section>
 
-      {/* Middle Row: Continue Learning + Adaptive Learner State */}
+      {/* Middle Row: Continue Learning / Course Not Unlocked + Adaptive Learner State */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Continue Learning Card */}
+        {/* Left: Guided Roadmap / Continue Learning Card */}
         <section className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
-          {!dashboard?.has_unlocked_any ? (
+          {!hasUnlockedAny ? (
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
                   Guided C++ Roadmap
                 </span>
                 <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  Initial Setup
+                  Not Unlocked Yet
                 </span>
               </div>
 
@@ -223,17 +214,63 @@ export default function DashboardPage({
                 Unlock Chapter 1 to Start Learning
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-300">
-                Open the Curriculum Roadmap to unlock Chapter 1 (Variables and data types) and begin your personalized{" "}
-                {learnerState.level_label}-level C++ lessons.
+                Open the Curriculum Roadmap to unlock Chapter 1 (Variables and data types) and begin your personalized C++ lessons.
               </p>
 
-              <div className="mt-6">
+              {/* If user practiced chapter challenges before unlocking the course */}
+              {preUnlockPractice.length > 0 && (
+                <div className="mt-4 space-y-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                    Practice Challenge Activity
+                  </p>
+                  {preUnlockPractice.map((ch) => {
+                    const chDiag = ch.diagnostic_insights || {};
+                    const chTags = chDiag.recurring_error_tags || [];
+                    return (
+                      <div
+                        key={ch.chapter_index}
+                        className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-semibold text-[#0F172A] dark:text-slate-200">
+                          Chapter {ch.chapter_index}: {ch.title}
+                        </span>
+                        <span className="text-[11px] text-[#475569] dark:text-slate-400">
+                          Accuracy:{" "}
+                          <strong className="font-mono text-[#0F172A] dark:text-white">
+                            {chDiag.passed_runs}/{chDiag.total_workspace_runs} ({chDiag.accuracy_percentage}%)
+                          </strong>
+                          {chTags.length > 0 && (
+                            <>
+                              {" • "}
+                              <span className="text-amber-700 dark:text-amber-300">
+                                {chTags
+                                  .slice(0, 2)
+                                  .map((t) => `${t.tag.replace(/_/g, " ")} (${t.count}x)`)
+                                  .join(", ")}
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onNavigate && onNavigate("curriculum")}
                   className="rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
                 >
                   Open Curriculum Roadmap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenWorkspace(null)}
+                  className="rounded-md border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500"
+                >
+                  Practice Challenges
                 </button>
               </div>
             </div>
@@ -258,7 +295,7 @@ export default function DashboardPage({
               <div className="mt-6">
                 <button
                   type="button"
-                  onClick={() => onNavigate && onNavigate("workspace")}
+                  onClick={() => handleOpenWorkspace(null)}
                   className="rounded-md bg-[#16A34A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
                 >
                   Open C++ Workspace
@@ -272,16 +309,9 @@ export default function DashboardPage({
                   <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
                     Continue Learning
                   </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${levelBadgeClass}`}
-                    >
-                      {learnerState.level_label} Mode
-                    </span>
-                    <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {activeChapter.track_label}
-                    </span>
-                  </div>
+                  <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {activeChapter.track_label}
+                  </span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -321,12 +351,12 @@ export default function DashboardPage({
                   </p>
                 </div>
 
-                {/* Weak-Topic Diagnostic Alert (if AssessmentAgent detected recurring errors) */}
-                {weakTags.length > 0 && (
+                {/* Active Chapter Practice-Challenge Remedial Alert */}
+                {activeWeakTags.length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/25">
                     <div className="text-xs text-amber-900 dark:text-amber-300">
                       <span className="font-bold">Remedial Focus Detected:</span>{" "}
-                      {weakTags
+                      {activeWeakTags
                         .slice(0, 2)
                         .map((t) => `${t.tag.replace(/_/g, " ")} (${t.count}x)`)
                         .join(", ")}
@@ -393,7 +423,7 @@ export default function DashboardPage({
           ) : null}
         </section>
 
-        {/* Right: Adaptive Learner State (3-Tier Live Model) */}
+        {/* Right: Adaptive Learner State (Single Tier Display on Dashboard) */}
         <section className="rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -462,9 +492,9 @@ export default function DashboardPage({
         </section>
       </div>
 
-      {/* Bottom Row: Completed Chapters + Curriculum Progress Summary */}
+      {/* Bottom Row: Completed Chapters (with per-chapter Practice Challenges summary) + Curriculum Progress Summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Completed Chapters (Assessment-Verified Only) */}
+        {/* Left: Completed Chapters */}
         <section className="rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
@@ -480,43 +510,86 @@ export default function DashboardPage({
               No chapters completed yet. Complete your active lesson and pass its assessment to record mastery here.
             </p>
           ) : (
-            <div className="mt-4 space-y-2.5">
-              {completedChapters.map((ch) => (
-                <div
-                  key={ch.chapter_index}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50/40 px-4 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#16A34A] text-[11px] font-bold text-white">
-                      ✓
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-[#0F172A] dark:text-white">
-                        Chapter {ch.chapter_index}: {ch.title}
-                      </p>
-                      <p className="text-[11px] text-[#475569] dark:text-slate-400">
-                        {ch.track} Track
-                        {typeof ch.best_score === "number"
-                          ? ` • Assessment Score: ${ch.best_score}%`
-                          : " • Assessment Passed"}
-                      </p>
-                    </div>
-                  </div>
+            <div className="mt-4 space-y-3">
+              {completedChapters.map((ch) => {
+                const chDiag = ch.diagnostic_insights || {};
+                const chRuns = chDiag.total_workspace_runs || 0;
+                const chWeakTags = chDiag.recurring_error_tags || [];
 
-                  <button
-                    type="button"
-                    onClick={() => handleOpenStudy(ch)}
-                    className="rounded border border-[#E2E8F0] bg-white px-3 py-1 text-[11px] font-semibold text-[#0F172A] transition-colors hover:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500"
+                return (
+                  <div
+                    key={ch.chapter_index}
+                    className="rounded-md border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/20"
                   >
-                    Review
-                  </button>
-                </div>
-              ))}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-[11px] font-bold text-white">
+                          ✓
+                        </span>
+                        <div>
+                          <p className="text-xs font-bold text-[#0F172A] dark:text-white">
+                            Chapter {ch.chapter_index}: {ch.title}
+                          </p>
+                          <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                            {ch.track} Track
+                            {typeof ch.best_score === "number"
+                              ? ` • Assessment Score: ${ch.best_score}%`
+                              : " • Assessment Passed"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {chWeakTags.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenWorkspace(ch)}
+                            className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                          >
+                            Practice Drill
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenStudy(ch)}
+                          className="rounded border border-[#E2E8F0] bg-white px-3 py-1 text-[11px] font-semibold text-[#0F172A] transition-colors hover:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500"
+                        >
+                          Review
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Chapter-Specific Practice Challenge Accuracy & Remedial Focus */}
+                    {(chRuns > 0 || chWeakTags.length > 0) && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200/80 bg-white/90 px-3 py-2 text-[11px] dark:border-slate-800 dark:bg-slate-900/90">
+                        {chRuns > 0 && (
+                          <span className="text-[#475569] dark:text-slate-300">
+                            Workspace Execution Accuracy:{" "}
+                            <strong className="font-mono text-[#0F172A] dark:text-white">
+                              {chDiag.passed_runs}/{chRuns} ({chDiag.accuracy_percentage}%)
+                            </strong>
+                          </span>
+                        )}
+
+                        {chWeakTags.length > 0 && (
+                          <span className="text-amber-800 dark:text-amber-300">
+                            <span className="font-semibold">Remedial Focus:</span>{" "}
+                            {chWeakTags
+                              .slice(0, 2)
+                              .map((t) => `${t.tag.replace(/_/g, " ")} (${t.count}x)`)
+                              .join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
 
-        {/* Right: Curriculum Progress Summary (Assessment-Verified Only) */}
+        {/* Right: Curriculum Progress Summary (Clean — no mixed workspace metrics or extra cards) */}
         <section className="rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
@@ -561,19 +634,6 @@ export default function DashboardPage({
                 />
               </div>
             </div>
-
-            {diagnosticInsights.total_workspace_runs > 0 && (
-              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#475569] dark:text-slate-400">
-                    Workspace Execution Accuracy
-                  </span>
-                  <span className="font-mono font-bold text-[#0F172A] dark:text-white">
-                    {diagnosticInsights.passed_runs}/{diagnosticInsights.total_workspace_runs} ({diagnosticInsights.accuracy_percentage}%)
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </section>
       </div>

@@ -116,8 +116,8 @@ class PlannerAgent:
     """
     Central Planner Agent:
     Infers the student's 3-tier level ('beginner', 'intermediate', 'advanced'),
-    decides intent, adapts scaffolding, and routes requests across Practice Workspace
-    and Ask CRAFT to Generator Agent, Assessment Agent, or Critic Agent.
+    decides intent, adapts scaffolding, and routes requests across Practice Workspace,
+    Assessments, and Ask CRAFT to Generator Agent, Assessment Agent, or Critic Agent.
     """
 
     def plan_orchestration(
@@ -140,7 +140,24 @@ class PlannerAgent:
         cleaned_action = (action or "").strip().lower()
         has_code = bool((code or "").strip())
 
-        if cleaned_action == "clarify_task":
+        if cleaned_action == "generate_assessment":
+            route = "assessment_generate"
+            pipeline_steps = [
+                "Planner Agent",
+                "Learner Model (MongoDB)",
+                "RAG Syllabus Retriever",
+                "Assessment Agent",
+            ]
+        elif cleaned_action == "grade_assessment":
+            route = "assessment_grade"
+            pipeline_steps = [
+                "Planner Agent",
+                "Execution Sandbox",
+                "Critic Agent",
+                "Assessment Agent",
+                "Learner Model (MongoDB)",
+            ]
+        elif cleaned_action == "clarify_task":
             route = "generator_clarify_task"
             pipeline_steps = ["Planner Agent", "Generator Agent"]
         elif cleaned_action == "practice_task" or (
@@ -188,6 +205,12 @@ class PlannerAgent:
         assessment_config = {
             "level": level,
             "question_types": self._get_question_types_for_level(level),
+            "rotating_part_b_types": [
+                "scenario",
+                "predict_output",
+                "error_finding",
+                "fill_in_the_blanks",
+            ],
             "difficulty": self._get_difficulty_for_level(level),
         }
 
@@ -265,7 +288,6 @@ class PlannerAgent:
         level = infer_learner_level(learner_state)
         pace = str(learner_state.get("learning_pace", "moderate")).lower()
         explanation_style = str(learner_state.get("explanation_style", "balanced")).lower()
-        cognitive_depth = str(learner_state.get("question_cognitive_depth", "applied")).lower()
         hint_scaffolding = str(learner_state.get("hint_scaffolding", "moderate")).lower()
 
         from_definition_to_detail = bool(

@@ -15,6 +15,10 @@ int main() {
 }
 `;
 
+function createSandboxSessionId() {
+  return `sbx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function getUserStorageSuffix(token) {
   if (!token) return "guest";
   let hash = 0;
@@ -53,6 +57,7 @@ export default function WorkspacePage({
 }) {
   const storageSuffix = getUserStorageSuffix(token);
   const codeStorageKey = `craft_workspace_code_${storageSuffix}`;
+  const goalStorageKey = `craft_workspace_goal_${storageSuffix}`;
   const seenChallengesStorageKey = `craft_seen_challenge_titles_${storageSuffix}`;
 
   const [code, setCode] = useState(() => {
@@ -63,6 +68,17 @@ export default function WorkspacePage({
     }
   });
 
+  const [sandboxGoal, setSandboxGoal] = useState(() => {
+    try {
+      return localStorage.getItem(goalStorageKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+
+  const [sandboxSessionId, setSandboxSessionId] = useState(() =>
+    createSandboxSessionId()
+  );
   const [workspaceMode, setWorkspaceMode] = useState("sandbox");
   const [unlockedChapters, setUnlockedChapters] = useState([]);
   const [isLoadingContext, setIsLoadingContext] = useState(true);
@@ -100,6 +116,7 @@ export default function WorkspacePage({
   const [isDarkTheme, setIsDarkTheme] = useState(false);
 
   const hasUnlockedChapters = !isLoadingContext && unlockedChapters.length > 0;
+  const isSandboxView = workspaceMode === "sandbox" || !hasUnlockedChapters;
 
   useEffect(() => {
     document.title = "Practice Workspace — CRAFT";
@@ -124,13 +141,19 @@ export default function WorkspacePage({
     }
   }, [awaitingTerminalInput]);
 
-  // Account/token change hone par us user ka code aur state load ho
   useEffect(() => {
     try {
       const savedCode = localStorage.getItem(codeStorageKey);
       setCode(savedCode !== null ? savedCode : DEFAULT_STARTER_CPP);
     } catch {
       setCode(DEFAULT_STARTER_CPP);
+    }
+
+    try {
+      const savedGoal = localStorage.getItem(goalStorageKey);
+      setSandboxGoal(savedGoal ?? "");
+    } catch {
+      setSandboxGoal("");
     }
 
     try {
@@ -142,6 +165,7 @@ export default function WorkspacePage({
       setSeenTaskTitles([]);
     }
 
+    setSandboxSessionId(createSandboxSessionId());
     setWorkspaceMode("sandbox");
     setActiveTask(null);
     setClarifyQuery("");
@@ -153,12 +177,14 @@ export default function WorkspacePage({
     setRuntimeInputBuffer("");
     setShowRawCompilerLog(false);
     setError("");
-  }, [codeStorageKey, seenChallengesStorageKey]);
+  }, [codeStorageKey, goalStorageKey, seenChallengesStorageKey]);
 
   useEffect(() => {
     if (initialCode && initialCode.trim()) {
+      setSandboxSessionId(createSandboxSessionId());
       setWorkspaceMode("sandbox");
       setCode(initialCode);
+      setSandboxGoal("");
       setActiveTask(null);
       setClarifyReply("");
       setExecutionResult(null);
@@ -168,6 +194,7 @@ export default function WorkspacePage({
       setRuntimeInputBuffer("");
       try {
         localStorage.setItem(codeStorageKey, initialCode);
+        localStorage.setItem(goalStorageKey, "");
       } catch {
         // Ignore storage errors
       }
@@ -175,7 +202,7 @@ export default function WorkspacePage({
         onClearInitialCode();
       }
     }
-  }, [initialCode, onClearInitialCode, codeStorageKey]);
+  }, [initialCode, onClearInitialCode, codeStorageKey, goalStorageKey]);
 
   useEffect(() => {
     let mounted = true;
@@ -221,7 +248,6 @@ export default function WorkspacePage({
     };
   }, [token]);
 
-  // Agar koi chapter unlock nahi hai to challenge mode kabhi active na rahe
   useEffect(() => {
     if (!isLoadingContext && unlockedChapters.length === 0 && workspaceMode === "challenge") {
       setWorkspaceMode("sandbox");
@@ -244,11 +270,28 @@ export default function WorkspacePage({
     }
   };
 
+  const handleSandboxGoalChange = (nextGoal) => {
+    setSandboxGoal(nextGoal);
+    setSandboxSessionId(createSandboxSessionId());
+    try {
+      localStorage.setItem(goalStorageKey, nextGoal);
+    } catch {
+      // Ignore storage error
+    }
+  };
+
   const handleResetTemplate = () => {
-    const targetCode =
-      hasUnlockedChapters && workspaceMode === "challenge"
-        ? ""
-        : DEFAULT_STARTER_CPP;
+    const isChallenge = hasUnlockedChapters && workspaceMode === "challenge";
+    const targetCode = isChallenge ? "" : DEFAULT_STARTER_CPP;
+    if (!isChallenge) {
+      setSandboxSessionId(createSandboxSessionId());
+      setSandboxGoal("");
+      try {
+        localStorage.setItem(goalStorageKey, "");
+      } catch {
+        // Ignore storage error
+      }
+    }
     handleCodeChange(targetCode);
     setExecutionResult(null);
     setCritiqueResult(null);
@@ -346,6 +389,9 @@ export default function WorkspacePage({
         chapterIndex:
           isChallengeRun && selectedChapter ? Number(selectedChapter) : null,
         taskContext: isChallengeRun ? activeTask : null,
+        mode: isChallengeRun ? "challenge" : "sandbox",
+        sandboxSessionId: isChallengeRun ? null : sandboxSessionId,
+        sandboxGoal: isChallengeRun ? "" : sandboxGoal.trim(),
       });
       setExecutionResult(res.execution || null);
       setCritiqueResult(res.critique || null);
@@ -437,12 +483,13 @@ export default function WorkspacePage({
               type="button"
               onClick={() => {
                 setWorkspaceMode("sandbox");
+                setSandboxSessionId(createSandboxSessionId());
                 setActiveTask(null);
                 setClarifyReply("");
                 setShowReferenceSolution(false);
               }}
               className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
-                workspaceMode === "sandbox" || !hasUnlockedChapters
+                isSandboxView
                   ? "bg-[#2563EB] text-white"
                   : "text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white"
               }`}
@@ -465,6 +512,49 @@ export default function WorkspacePage({
             )}
           </div>
         </div>
+
+        {isSandboxView && (
+          <div className="mt-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label
+                htmlFor="sandbox-goal-input"
+                className="shrink-0 text-xs font-semibold text-[#0F172A] dark:text-slate-200"
+              >
+                Expected Behavior / Goal{" "}
+                <span className="font-normal text-[#64748B] dark:text-slate-400">
+                  (Optional):
+                </span>
+              </label>
+
+              <div className="flex flex-1 items-center gap-2">
+                <input
+                  id="sandbox-goal-input"
+                  type="text"
+                  maxLength={300}
+                  value={sandboxGoal}
+                  onChange={(e) => handleSandboxGoalChange(e.target.value)}
+                  disabled={isRunning}
+                  placeholder="e.g., Check if a number is prime, or reverse an array without extra space..."
+                  className="w-full flex-1 rounded border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+                />
+
+                {sandboxGoal.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => handleSandboxGoalChange("")}
+                    disabled={isRunning}
+                    className="shrink-0 rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#64748B] hover:border-[#2563EB] hover:text-[#2563EB] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="mt-1.5 text-[11px] text-[#64748B] dark:text-slate-400">
+              Leave blank to auto-detect syntax/runtime issues, or describe what your program should do so Tutor Feedback can verify your logic and build a matching reference solution.
+            </p>
+          </div>
+        )}
 
         {hasUnlockedChapters && workspaceMode === "challenge" && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
