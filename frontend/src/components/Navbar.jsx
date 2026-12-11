@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { id: "ask", label: "Ask CRAFT" },
   { id: "workspace", label: "Workspace" },
   { id: "assessments", label: "Assessments" },
+  { id: "certificate", label: "Certificate" },
 ];
 
 export default function Navbar({

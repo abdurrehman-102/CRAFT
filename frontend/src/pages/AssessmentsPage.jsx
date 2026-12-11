@@ -129,7 +129,6 @@ export default function AssessmentsPage({
     }
   };
 
-  // Auto-start assessment when redirected directly from Dashboard / Curriculum / Study
   useEffect(() => {
     if (!token || loadingOverview || autoStartedRef.current) return;
     if (autoStartChapter && Number(autoStartChapter) > 0) {
@@ -216,22 +215,31 @@ export default function AssessmentsPage({
     return null;
   }, [gradedResult]);
 
+  // Rule 7A: Issue & redirect to Certificate ONLY after passing the Final Certification Exam
   const shouldRedirectToCertificate = useMemo(() => {
-    if (!gradedResult?.passed) return false;
     return Boolean(
-      gradedResult?.certification?.certificate_issued ||
-        gradedResult?.progression?.all_chapters_completed ||
-        (gradedResult?.mode === "guided" &&
-          Number(gradedResult?.chapter_index) === 17)
+      gradedResult?.passed &&
+        gradedResult?.mode === "final_exam" &&
+        gradedResult?.certification?.certificate_issued
     );
   }, [gradedResult]);
 
-  // Automatic redirect to Certificate page once all 17 chapters or Final Exam are completed
+  // Rule 7A: Passing Chapter 17 unlocks the Final Exam (not direct certificate)
+  const justUnlockedFinalExam = useMemo(() => {
+    return Boolean(
+      gradedResult?.passed &&
+        gradedResult?.mode === "guided" &&
+        (gradedResult?.progression?.all_chapters_completed ||
+          Number(gradedResult?.chapter_index) === 17) &&
+        !overview?.final_exam_status?.passed
+    );
+  }, [gradedResult, overview]);
+
   useEffect(() => {
     if (!shouldRedirectToCertificate || !onNavigate) return;
     const timer = setTimeout(() => {
       onNavigate("certificate");
-    }, 1800);
+    }, 2000);
     return () => clearTimeout(timer);
   }, [shouldRedirectToCertificate, onNavigate]);
 
@@ -261,6 +269,9 @@ export default function AssessmentsPage({
   const metrics = overview?.learner_metrics || {};
   const finalExam = overview?.final_exam_status || {};
   const mcqCount = activeTest?.mcqs?.length || 0;
+  const isFinalExamPassedResult = Boolean(
+    gradedResult?.mode === "final_exam" && gradedResult?.passed
+  );
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -346,18 +357,21 @@ export default function AssessmentsPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  launchTestSession(gradedResult.mode, gradedResult.chapter_index)
-                }
-                disabled={startingTest}
-                className="rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
-              >
-                {startingTest
-                  ? "Generating Fresh Test..."
-                  : "Retake with Fresh Questions"}
-              </button>
+              {/* Rule 10B: Lock retake once Final Certification Exam is passed */}
+              {!isFinalExamPassedResult && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    launchTestSession(gradedResult.mode, gradedResult.chapter_index)
+                  }
+                  disabled={startingTest}
+                  className="rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                >
+                  {startingTest
+                    ? "Generating Fresh Test..."
+                    : "Retake with Fresh Questions"}
+                </button>
+              )}
 
               {shouldRedirectToCertificate && onNavigate && (
                 <button
@@ -365,11 +379,25 @@ export default function AssessmentsPage({
                   onClick={() => onNavigate("certificate")}
                   className="rounded-md bg-[#16A34A] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
-                  Proceed to Certificate &rarr;
+                  View Official Certificate &rarr;
+                </button>
+              )}
+
+              {justUnlockedFinalExam && (
+                <button
+                  type="button"
+                  disabled={startingTest}
+                  onClick={handleStartFinalExam}
+                  className="rounded-md bg-[#16A34A] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  {startingTest
+                    ? "Preparing Final Exam..."
+                    : "Start Final Certification Exam →"}
                 </button>
               )}
 
               {!shouldRedirectToCertificate &&
+                !justUnlockedFinalExam &&
                 nextChapterToStudy &&
                 onNavigate && (
                   <button
@@ -385,23 +413,33 @@ export default function AssessmentsPage({
             </div>
           </div>
 
-          {/* All Chapters / Certificate Unlocked Banner */}
+          {/* Rule 7A: Final Exam Passed -> Official Certificate Issued Banner */}
           {shouldRedirectToCertificate && (
             <div className="rounded-md border border-emerald-300 bg-emerald-50/80 p-4 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
               <p className="font-bold text-[#16A34A] dark:text-emerald-400">
-                {gradedResult.certification?.certificate_issued
-                  ? `Course Certification Unlocked — Tier: ${gradedResult.certification.certified_tier}`
-                  : "All 17 Chapters Completed! Redirecting you to your Certificate page..."}
+                Final Certification Exam Passed — Official Diploma Issued! Redirecting to your Certificates page...
               </p>
               {gradedResult.certification?.certificate_id && (
                 <p className="mt-1 text-[#0F172A] dark:text-slate-200">
-                  Certificate ID:{" "}
+                  Credential ID:{" "}
                   <span className="font-mono font-bold">
                     {gradedResult.certification.certificate_id}
                   </span>{" "}
-                  • Final Exam Score: {gradedResult.certification.final_exam_score}%
+                  • Certified Tier: {gradedResult.certification.certified_tier}
                 </p>
               )}
+            </div>
+          )}
+
+          {/* Rule 7A: All 17 Chapters Passed -> Final Certification Exam Unlocked Banner */}
+          {justUnlockedFinalExam && (
+            <div className="rounded-md border border-[#2563EB]/40 bg-[#EFF6FF]/80 p-4 text-xs dark:border-blue-800 dark:bg-blue-950/40">
+              <p className="font-bold text-[#2563EB] dark:text-blue-300">
+                All 17 Chapters Completed — Final Certification Exam Unlocked!
+              </p>
+              <p className="mt-1 text-[#475569] dark:text-slate-300">
+                Pass the comprehensive Final Certification Exam (15 MCQs + C++20 coding scenario, score ≥ 80%) to earn your official certificate.
+              </p>
             </div>
           )}
 
@@ -643,31 +681,33 @@ export default function AssessmentsPage({
                       </h2>
                       <p className="mt-1 text-xs text-[#475569] dark:text-slate-300">
                         {finalExam.passed
-                          ? `Certified (${finalExam.certified_tier} Tier) • Certificate ID: ${finalExam.certificate_id}`
-                          : "Comprehensive Final Exam calibrated to your tier. Score ≥ 80% to earn your official certificate."}
+                          ? `✓ Passed (${finalExam.certified_tier} Tier) • Credential ID: ${finalExam.certificate_id}`
+                          : "Comprehensive Final Exam (15 MCQs + C++20 Coding Scenario). Score ≥ 80% to earn your official certificate."}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={startingTest}
-                        onClick={handleStartFinalExam}
-                        className="rounded-md bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
-                      >
-                        {startingTest
-                          ? "Preparing Final Exam..."
-                          : finalExam.passed
-                            ? "Retake Final Exam"
-                            : "Start Final Certification Exam"}
-                      </button>
-                      {finalExam.passed && onNavigate && (
+                      {/* Rule 10B: Once passed, lock retake and show Open Certificate */}
+                      {!finalExam.passed ? (
                         <button
                           type="button"
-                          onClick={() => onNavigate("certificate")}
-                          className="rounded-md bg-[#16A34A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                          disabled={startingTest}
+                          onClick={handleStartFinalExam}
+                          className="rounded-md bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
                         >
-                          Open Certificate
+                          {startingTest
+                            ? "Preparing Final Exam..."
+                            : "Start Final Certification Exam"}
                         </button>
+                      ) : (
+                        onNavigate && (
+                          <button
+                            type="button"
+                            onClick={() => onNavigate("certificate")}
+                            className="rounded-md bg-[#16A34A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                          >
+                            Open Official Certificate &rarr;
+                          </button>
+                        )
                       )}
                     </div>
                   </div>

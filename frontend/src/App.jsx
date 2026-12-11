@@ -8,6 +8,7 @@ import StudyPage from "./pages/StudyPage";
 import AskCraftPage from "./pages/AskCraftPage";
 import WorkspacePage from "./pages/WorkspacePage";
 import AssessmentsPage from "./pages/AssessmentsPage";
+import CertificatePage from "./pages/CertificatePage";
 
 const ACTIVE_PAGE_STORAGE_KEY = "craft_active_page_v1";
 const STUDY_CHAPTER_STORAGE_KEY = "craft_selected_study_chapter_v1";
@@ -252,8 +253,13 @@ export default function App() {
           <AssessmentsPage
             token={token}
             selectedChapter={selectedStudyChapter}
+            onSelectChapter={handleSelectStudyChapter}
             onNavigate={navigateToPage}
           />
+        )}
+
+        {activePage === "certificate" && (
+          <CertificatePage token={token} onNavigate={navigateToPage} />
         )}
 
         {activePage !== "dashboard" &&
@@ -261,14 +267,14 @@ export default function App() {
           activePage !== "study" &&
           activePage !== "ask" &&
           activePage !== "workspace" &&
-          activePage !== "assessments" && (
+          activePage !== "assessments" &&
+          activePage !== "certificate" && (
             <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
               <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                 <span className="rounded bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold uppercase text-[#2563EB] dark:bg-blue-950/60 dark:text-blue-400">
                   {activePage} Module
                 </span>
                 <h2 className="mt-3 text-lg font-bold text-[#0F172A] dark:text-white">
-                  {activePage === "certificate" && "Course Completion Certificate"}
                   {activePage === "privacy" && "Privacy Policy"}
                   {activePage === "terms" && "Terms and Conditions"}
                 </h2>

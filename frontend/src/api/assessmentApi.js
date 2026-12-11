@@ -62,3 +62,16 @@ export async function submitAssessmentSession(
   }
   return data;
 }
+
+export async function fetchUserCertificate(token) {
+  const res = await fetch(`${API_BASE}/certificate`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.detail || "Failed to load certificates.");
+  }
+  return data;
+}

@@ -4,7 +4,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from app.agents.planner_agent import infer_learner_level
-from app.database import progress_collection
+from app.database import db, progress_collection
 from app.routes.auth import get_current_user
 from app.services.orchestrator_service import orchestrator_service
 from app.services.rag_engine import CHAPTER_TOPIC_MAP
@@ -105,12 +105,69 @@ async def get_assessments_overview(
             "passed": bool(learner_state.get("final_exam_passed", False)),
             "certificate_id": learner_state.get("certificate_id"),
             "certified_tier": learner_state.get("certified_tier"),
-            "final_exam_score": learner_state.get("final_exam_score"),
         },
         "learner_metrics": {
             "current_level": current_level,
             "daily_streak": int(learner_state.get("daily_streak", 0)),
         },
+    }
+
+
+@router.get("/certificate")
+async def get_user_certificates(
+    current_user: dict = Depends(get_current_user),
+) -> dict[str, Any]:
+    raw_id = current_user.get("_id")
+    user_id_str = str(raw_id)
+    oid = (
+        ObjectId(raw_id)
+        if isinstance(raw_id, str) and ObjectId.is_valid(raw_id)
+        else raw_id
+    )
+    learner_state = current_user.get("learner_state", {})
+    current_level = infer_learner_level(learner_state)
+
+    progress_doc = await progress_collection.find_one(
+        {"user_id": {"$in": [oid, user_id_str]}}
+    )
+    passed_indices = {
+        int(ch.get("chapter_index", 0))
+        for ch in (progress_doc or {}).get("chapters", [])
+        if ch.get("assessment_passed") and int(ch.get("chapter_index", 0)) in CHAPTER_TOPIC_MAP
+    }
+
+    total_chapters = len(CHAPTER_TOPIC_MAP)
+    completed_chapters = len(passed_indices)
+    student_name = (
+        current_user.get("full_name")
+        or current_user.get("name")
+        or current_user.get("username")
+        or (current_user.get("email") or "CRAFT Student").split("@")[0]
+    )
+
+    is_certified = bool(learner_state.get("final_exam_passed", False))
+    cpp_credential = {
+        "course_key": "cpp20_core",
+        "course_title": "C++20 Programming Fundamentals & Object-Oriented Programming",
+        "student_name": student_name,
+        "certified": is_certified,
+        "certificate_id": learner_state.get("certificate_id") if is_certified else None,
+        "certified_tier": (
+            learner_state.get("certified_tier") or current_level.title()
+        ),
+        "certified_at": learner_state.get("certified_at") if is_certified else None,
+        "eligible_for_final_exam": completed_chapters >= total_chapters,
+        "completed_chapters_count": completed_chapters,
+        "total_chapters_count": total_chapters,
+    }
+
+    # Scalable list so future course certifications automatically render in the gallery
+    extra_certificates = learner_state.get("additional_certificates") or []
+    certificates_list = [cpp_credential, *extra_certificates]
+
+    return {
+        **cpp_credential,
+        "certificates": certificates_list,
     }
 
 
@@ -125,8 +182,15 @@ async def start_assessment(
         if isinstance(raw_id, str) and ObjectId.is_valid(raw_id)
         else raw_id
     )
+    learner_state = current_user.get("learner_state", {})
 
     if payload.mode == "final_exam":
+        if learner_state.get("final_exam_passed"):
+            raise HTTPException(
+                status_code=400,
+                detail="You have already passed the Final Certification Exam and earned your official certificate.",
+            )
+
         progress_doc = await progress_collection.find_one(
             {"user_id": {"$in": [oid, str(raw_id)]}}
         )
